@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>SankoQuest Desktop</title>
+<link rel="stylesheet" href="style.css">
+<script src="model.js" defer></script>
+<script src="panel.js" defer></script>
+</head>
+<body>
+<aside aria-label="SankoQuest plugins">
+  <header><h1>SankoQuest Desktop</h1><button id="collapse" aria-label="Collapse sidebar" aria-expanded="true">›</button></header>
+  <div id="sidebar">
+    <nav aria-label="Plugins">
+      <button data-tab="caves" aria-pressed="true">Caves</button>
+      <button data-tab="gear" aria-pressed="false">Gear</button>
+      <button data-tab="supplies" aria-pressed="false">Supplies</button>
+    </nav>
+    <section id="caves">
+      <h2>Cave respawns</h2>
+      <p class="help">Mark an enemy down, then back when that same spawn returns. Timers learn from up to five readings.</p>
+      <div id="timers"></div>
+      <form id="add-timer">
+        <label>Timer name<input name="name" maxlength="32" placeholder="North cave spawn" required></label>
+        <button>Add timer</button>
+      </form>
+    </section>
+    <section id="gear" hidden>
+      <h2>Gear comparison</h2>
+      <p class="help">Open Equipment Stats in the game before reading. Keep up to five named snapshots.</p>
+      <button id="read-gear" class="accent">Read equipment</button>
+      <form id="save-gear">
+        <label>Baseline name<input name="name" maxlength="32" placeholder="Frost Cave" required></label>
+        <button id="save-gear-button" disabled>Save baseline</button>
+      </form>
+      <label>Compare with<select id="baseline"></select></label>
+      <button id="remove-gear">Remove baseline</button>
+      <p id="gear-status" role="status"></p>
+      <table id="gear-table" hidden><thead><tr><th>Bonus</th><th>Latest</th><th>Baseline</th><th>Δ</th></tr></thead><tbody id="gear-rows"></tbody></table>
+    </section>
+    <section id="supplies" hidden>
+      <h2>Trip supplies</h2>
+      <p class="help">Set up to eight targets using exact item names. Open Inventory in the game before reading your bag.</p>
+      <form id="add-supply">
+        <label>Item name<input name="item" maxlength="60" placeholder="Cooked Crawdad" required></label>
+        <label>Target<input name="target" type="number" min="1" max="100000" required></label>
+        <button>Save target</button>
+      </form>
+      <button id="read-supplies" class="accent">Read inventory</button>
+      <p id="supplies-status" role="status"></p>
+      <table id="supply-table" hidden><thead><tr><th>Item</th><th>Goal</th><th>In bag</th><th>Need</th><th><span class="sr-only">Remove</span></th></tr></thead><tbody id="supply-rows"></tbody></table>
+    </section>
+    <footer><button id="reload-game">Reload game</button><button id="open-browser">Open in browser</button><p>Unofficial companion · Plugin data stays on this computer</p></footer>
+  </div>
+  <p id="app-status" role="status"></p>
+</aside>
+</body>
+</html>
