@@ -1,6 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const { clipboard } = require('electron');
 const { gameOrigin } = require('../app/readers.cjs');
 
 function fixture(gameSession) {
@@ -52,14 +53,21 @@ async function run({ win, game, live }) {
   await command("document.querySelector('#collapse').click()");
   await wait("!document.body.classList.contains('collapsed')");
   assert.equal(await command("document.querySelectorAll('.timer').length"), 5);
+  await command("const interval = document.querySelector('.timer form'); interval.querySelector('input').value = 120; interval.requestSubmit()");
+  assert.equal(await command("document.querySelector('.timer output').textContent"), 'Estimate 2:00');
   await command("document.querySelector('.timer button').click()");
   assert.equal(await command("document.querySelector('.timer button').textContent"), 'Mark back');
+  assert.match(await command("document.querySelector('.timer output').textContent"), /^1:59$|^2:00$/);
   await command("document.querySelector('[data-tab=gear]').click(); document.querySelector('#read-gear').click()");
   await wait("document.querySelector('#gear-rows').textContent.includes('+8')");
   await command("const gearForm = document.querySelector('#save-gear'); gearForm.elements.namedItem('name').value = 'Cave'; gearForm.requestSubmit()");
   assert.equal(await command("document.querySelector('#baseline').value"), 'Cave');
   await command("document.querySelector('[data-tab=supplies]').click(); const supplyForm = document.querySelector('#add-supply'); supplyForm.elements.namedItem('item').value = 'Bronze Arrow'; supplyForm.elements.namedItem('target').value = 2500; supplyForm.requestSubmit(); document.querySelector('#read-supplies').click()");
   await wait("document.querySelector('#supply-rows').textContent.includes('Up to 500')");
+  await command("document.querySelector('#copy-restock').click()");
+  await wait("document.querySelector('#supplies-status').textContent === 'Restock list copied.'");
+  assert.equal(await clipboard.readText(), 'Up to 500 × Bronze Arrow');
+  assert.equal(await command("desktop.copyRestock([{name:'Arrow', quantity:-1, minimum:false}])"), false);
   const reloaded = new Promise(resolve => page.once('did-finish-load', resolve));
   page.reload();
   await reloaded;

@@ -1,12 +1,13 @@
 'use strict';
 
-const { app, BrowserWindow, WebContentsView, ipcMain, net, protocol, session, shell } = require('electron');
+const { app, BrowserWindow, WebContentsView, clipboard, ipcMain, net, protocol, session, shell } = require('electron');
 const { join } = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { gameOrigin, equipmentScript, inventoryScript, validEquipment } = require('./readers.cjs');
 
 const panelURL = 'sanko-tools://app/index.html';
 const gameURL = gameOrigin + '/';
+const wikiURL = 'https://sankoquest.wiki/wiki/Main_Page';
 const authOrigins = new Set(['https://auth.privy.io', 'https://accounts.google.com', 'https://accounts.youtube.com']);
 const assets = new Set(['/index.html', '/panel.js', '/model.js', '/style.css']);
 const untrustedPreferences = { sandbox: true, contextIsolation: true, nodeIntegration: false };
@@ -82,6 +83,42 @@ async function launch() {
   });
   internal('desktop:reload', () => game.webContents.loadURL(gameURL).then(() => true, () => false));
   internal('desktop:browser', () => shell.openExternal(gameURL));
+  let wiki;
+  internal('desktop:wiki', async () => {
+    if (wiki && !wiki.isDestroyed()) {
+      wiki.focus();
+      return true;
+    }
+    const wikiSession = session.fromPartition('sankoquest-wiki');
+    configurePermissions(wikiSession);
+    const window = new BrowserWindow({
+      parent: win, title: 'SankoQuest Wiki', width: 1060, height: 800,
+      webPreferences: { ...untrustedPreferences, session: wikiSession },
+    });
+    wiki = window;
+    const guard = event => {
+      if (origin(event.url) !== origin(wikiURL)) event.preventDefault();
+    };
+    window.webContents.on('will-navigate', guard);
+    window.webContents.on('will-redirect', event => { if (event.isMainFrame) guard(event); });
+    window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    try {
+      await window.loadURL(wikiURL);
+      return true;
+    } catch {
+      if (!window.isDestroyed()) window.close();
+      return false;
+    }
+  });
+  internal('desktop:copy-restock', async items => {
+    if (!Array.isArray(items) || items.length < 1 || items.length > 8 || items.some(item =>
+      typeof item?.name !== 'string' || !item.name.trim() || item.name.length > 60 ||
+      /[\u0000-\u001f\u007f\u0085\u2028\u2029]/u.test(item.name) || typeof item.minimum !== 'boolean' ||
+      !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 100000)) return false;
+    await clipboard.writeText(items.map(({ name, quantity, minimum }) =>
+      (minimum ? 'Up to ' : '') + quantity.toLocaleString() + ' × ' + name).join('\n'));
+    return true;
+  });
   internal('desktop:equipment', async () => {
     const value = await read(equipmentScript());
     return validEquipment(value) ? value : null;

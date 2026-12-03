@@ -1,6 +1,6 @@
 {
   "name": "sankoquest-desktop",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "An unofficial desktop companion for Sigma SankoQuest",
   "main": "app/main.cjs",
   "private": true,
@@ -8,7 +8,10 @@
     "start": "electron .",
     "test": "node --test tests/model.test.cjs",
     "test:desktop": "electron . --smoke",
-    "package:win": "electron-packager . SankoQuest-Desktop --platform=win32 --arch=x64 --out=dist --overwrite --ignore='^/(dist|tests|[.]git)(/|$)'"
+    "package:desktop": "electron-packager . SankoQuest-Desktop --asar --out=dist --overwrite --ignore=\"^/(dist|tests|[.]git)(/|$)\"",
+    "package:win": "npm run package:desktop -- --platform=win32 --arch=x64",
+    "package:linux": "npm run package:desktop -- --platform=linux --arch=x64",
+    "package:mac": "npm run package:desktop -- --platform=darwin --arch=x64,arm64 --app-bundle-id=io.github.dexedrne.sankoquest-desktop"
   },
   "devDependencies": {
     "@electron/packager": "20.3.1",

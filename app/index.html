@@ -20,7 +20,7 @@
     </nav>
     <section id="caves">
       <h2>Cave respawns</h2>
-      <p class="help">Mark an enemy down, then back when that same spawn returns. Timers learn from up to five readings.</p>
+      <p class="help">Set an interval to start counting down on the first mark. Mark the same enemy back to update the estimate from up to five readings.</p>
       <div id="timers"></div>
       <form id="add-timer">
         <label>Timer name<input name="name" maxlength="32" placeholder="North cave spawn" required></label>
@@ -49,10 +49,11 @@
         <button>Save target</button>
       </form>
       <button id="read-supplies" class="accent">Read inventory</button>
+      <button id="copy-restock" disabled>Copy restock list</button>
       <p id="supplies-status" role="status"></p>
       <table id="supply-table" hidden><thead><tr><th>Item</th><th>Goal</th><th>In bag</th><th>Need</th><th><span class="sr-only">Remove</span></th></tr></thead><tbody id="supply-rows"></tbody></table>
     </section>
-    <footer><button id="reload-game">Reload game</button><button id="open-browser">Open in browser</button><p>Unofficial companion · Plugin data stays on this computer</p></footer>
+    <footer><button id="open-wiki">Wiki</button><button id="reload-game">Reload game</button><button id="open-browser">Open in browser</button><p>Unofficial companion · Plugin data stays on this computer</p></footer>
   </div>
   <p id="app-status" role="status"></p>
 </aside>

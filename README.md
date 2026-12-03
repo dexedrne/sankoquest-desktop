@@ -1,19 +1,31 @@
 # SankoQuest Desktop
 
-An unofficial Windows companion for Sigma SankoQuest. The live game opens on the left and a collapsible plugin sidebar sits on the right.
+An unofficial desktop companion for Sigma SankoQuest. The live game opens on the left and a collapsible plugin sidebar sits on the right.
 
-## Install on Windows
+## Download
 
-Download the Windows x64 ZIP from [Releases](https://github.com/dexedrne/sankoquest-desktop/releases), extract the entire ZIP, then run `SankoQuest-Desktop.exe` from the extracted folder. This preview is unsigned, so Windows may show a SmartScreen prompt.
+Choose your build from [Releases](https://github.com/dexedrne/sankoquest-desktop/releases) and extract the full archive.
+
+| Platform | Download | Open |
+| --- | --- | --- |
+| Windows x64 | `win-x64.zip` | `SankoQuest-Desktop.exe` |
+| Linux x64 | `linux-x64.tar.gz` | `SankoQuest-Desktop` |
+| Mac with Apple silicon | `mac-arm64.zip` | `SankoQuest-Desktop.app` |
+| Mac with Intel | `mac-x64.zip` | `SankoQuest-Desktop.app` |
+
+Windows SmartScreen and macOS Gatekeeper may flag these previews. The Windows executable is unsigned. The Mac apps are ad hoc signed and lack notarization.
 
 ## Plugins
 
-- **Caves** keeps manual timers for the Oasis snail and Frost Cave enemies. Mark a spawn down and back to build a countdown estimate from your last five measurements.
+- **Caves** keeps manual timers for the Oasis snail and Frost Cave enemies. Enter a known interval or mark a spawn down and back to estimate it from your last five measurements.
 - **Gear** reads the open Equipment Stats dialog and compares it against up to five named snapshots.
-- **Supplies** reads the open inventory and compares it to up to eight stock targets. Abbreviated stacks such as `2K` display a minimum count and an upper bound for the shortfall.
+- **Supplies** reads the open inventory, compares it to up to eight stock targets, and copies a restock list. Abbreviated stacks such as `2K` display a minimum count and an upper bound for the shortfall.
+- **Wiki** opens the community SankoQuest Wiki in a separate window while the game stays open.
 
 Plugin data stays in the local desktop app. The live game handles sign-in in a separate sandboxed browser view. The desktop browser does not inherit extensions or sign-in sessions from your regular browser. Sign-in compatibility can vary by provider.
 
+To connect a mobile wallet, choose **Log In**, **Continue with a wallet**, and your wallet. Scan the QR code from your wallet app when prompted.
+
 ## Develop
 
-Run `npm ci`, then `npm start`. Run `npm test` for model checks and `npm run test:desktop` for the fixture-driven Electron smoke test. Use a disposable app data directory for the desktop test. On Linux, run Electron through a display server such as Xvfb. Run `npm run package:win` to create the portable app folder.
+Run `npm ci`, then `npm start`. Run `npm test` for model checks and `npm run test:desktop` for the fixture-driven Electron smoke test. Use a disposable app data directory for the desktop test. On Linux, run Electron through a display server such as Xvfb. To package the app, run `npm run package:win`, `npm run package:linux`, or `npm run package:mac`. The packaging scripts write to `dist/`.

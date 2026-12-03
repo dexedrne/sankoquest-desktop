@@ -76,6 +76,26 @@ function renderTimers() {
     }, 'Remove · ' + timer.name));
     card.append(node('h3', timer.name), node('p'), actions);
     card.children[1].append(output);
+    if (!active) {
+      const details = node('details');
+      const form = node('form');
+      const label = node('label', 'Interval in seconds');
+      const input = node('input');
+      Object.assign(input, { type: 'number', min: 1, max: LIMIT, required: true, value: timer.estimate ?? '' });
+      label.append(input);
+      form.append(label, node('button', 'Set interval'));
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        const seconds = input.valueAsNumber;
+        if (!Number.isInteger(seconds) || seconds < 1 || seconds > LIMIT) return;
+        timer.estimate = seconds;
+        save();
+        details.open = false;
+        tick();
+      });
+      details.append(node('summary', 'Set interval'), form);
+      card.append(details);
+    }
     if (timer.samples.length) card.append(node('small', 'Measured ' + timer.samples.map(duration).join(', ')));
     return card;
   }));
@@ -149,8 +169,17 @@ $('remove-gear').addEventListener('click', () => {
   $('gear-status').textContent = 'Baseline removed.';
 });
 
+function restockItems() {
+  return state.targets.flatMap(({ name, target }) => {
+    const reading = counts?.find(item => item.name === name);
+    return reading && target > reading.count ? [{ name, quantity: target - reading.count, minimum: reading.minimum }] : [];
+  });
+}
+
+let readingSupplies = false;
 function renderSupplies() {
-  $('read-supplies').disabled = !state.targets.length;
+  $('read-supplies').disabled = readingSupplies || !state.targets.length;
+  $('copy-restock').disabled = readingSupplies || !restockItems().length;
   $('supply-table').hidden = !state.targets.length;
   drawRows('supply-rows', state.targets.map(({ name, target }) => {
     const reading = counts?.find(item => item.name === name);
@@ -181,11 +210,22 @@ $('add-supply').addEventListener('submit', event => {
 $('read-supplies').addEventListener('click', async () => {
   const names = state.targets.map(({ name }) => name);
   if (!names.length) return;
-  $('read-supplies').disabled = true;
+  readingSupplies = true;
+  renderSupplies();
   try { counts = await desktop.supplies(names); } catch { counts = null; }
+  readingSupplies = false;
   $('supplies-status').textContent = counts ? 'Read inventory at ' + new Date().toLocaleTimeString() + '.' :
     'Open Inventory in the game and finish any item drag, then try again.';
   renderSupplies();
+});
+$('copy-restock').addEventListener('click', async () => {
+  try {
+    if (await desktop.copyRestock(restockItems())) {
+      $('supplies-status').textContent = 'Restock list copied.';
+      return;
+    }
+  } catch {}
+  $('supplies-status').textContent = 'Unable to copy the restock list.';
 });
 
 for (const tab of document.querySelectorAll('[data-tab]')) {
@@ -212,6 +252,9 @@ $('reload-game').addEventListener('click', async () => {
   } finally { $('reload-game').disabled = false; }
 });
 $('open-browser').addEventListener('click', () => desktop.browser());
+$('open-wiki').addEventListener('click', async () => {
+  $('app-status').textContent = await desktop.wiki() ? '' : 'The wiki could not be reached. Try again.';
+});
 renderTimers();
 renderGear();
 renderSupplies();

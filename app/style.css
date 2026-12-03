@@ -24,6 +24,8 @@ form {display:flex; flex-wrap:wrap; align-items:end; gap:8px; margin:13px 0;}
 .timer {background:#1f262b; border:1px solid #3a4147; border-radius:8px; padding:9px; margin:8px 0;}
 .timer h3 {margin:0; font-size:15px;}
 .timer output {color:#f1d39d; font-variant-numeric:tabular-nums;}
+.timer details {margin:8px 0;}
+.timer summary {cursor:pointer;}
 small {color:#b6bec2;}
 table {width:100%; border-collapse:collapse; font-size:12px; font-variant-numeric:tabular-nums;}
 th,td {padding:6px 3px; text-align:left; border-bottom:1px solid #3e444a; overflow-wrap:anywhere;}

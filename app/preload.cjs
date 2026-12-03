@@ -6,6 +6,8 @@ contextBridge.exposeInMainWorld('desktop', {
   collapse: value => ipcRenderer.invoke('desktop:collapse', value),
   reload: () => ipcRenderer.invoke('desktop:reload'),
   browser: () => ipcRenderer.invoke('desktop:browser'),
+  wiki: () => ipcRenderer.invoke('desktop:wiki'),
   equipment: () => ipcRenderer.invoke('desktop:equipment'),
   supplies: names => ipcRenderer.invoke('desktop:supplies', names),
+  copyRestock: items => ipcRenderer.invoke('desktop:copy-restock', items),
 });
