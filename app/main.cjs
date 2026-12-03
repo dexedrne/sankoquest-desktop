@@ -84,29 +84,36 @@ async function launch() {
   internal('desktop:reload', () => game.webContents.loadURL(gameURL).then(() => true, () => false));
   internal('desktop:browser', () => shell.openExternal(gameURL));
   let wiki;
-  internal('desktop:wiki', async () => {
-    if (wiki && !wiki.isDestroyed()) {
+  internal('desktop:wiki', async (value = '') => {
+    if (typeof value !== 'string' || value.length > 100 || /[\u0000-\u001f\u007f]/u.test(value)) return false;
+    const query = value.trim();
+    const target = query ? new URL('/w/index.php', wikiURL) : new URL(wikiURL);
+    if (query) target.search = new URLSearchParams({ title: 'Special:Search', search: query, fulltext: '1' });
+
+    const createWindow = !wiki || wiki.isDestroyed();
+    if (createWindow) {
+      const wikiSession = session.fromPartition('sankoquest-wiki');
+      configurePermissions(wikiSession);
+      wiki = new BrowserWindow({
+        parent: win, title: 'SankoQuest Wiki', width: 1060, height: 800,
+        webPreferences: { ...untrustedPreferences, session: wikiSession },
+      });
+      const guard = event => {
+        if (origin(event.url) !== origin(wikiURL)) event.preventDefault();
+      };
+      wiki.webContents.on('will-navigate', guard);
+      wiki.webContents.on('will-redirect', event => { if (event.isMainFrame) guard(event); });
+      wiki.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    } else {
       wiki.focus();
-      return true;
+      if (!query) return true;
     }
-    const wikiSession = session.fromPartition('sankoquest-wiki');
-    configurePermissions(wikiSession);
-    const window = new BrowserWindow({
-      parent: win, title: 'SankoQuest Wiki', width: 1060, height: 800,
-      webPreferences: { ...untrustedPreferences, session: wikiSession },
-    });
-    wiki = window;
-    const guard = event => {
-      if (origin(event.url) !== origin(wikiURL)) event.preventDefault();
-    };
-    window.webContents.on('will-navigate', guard);
-    window.webContents.on('will-redirect', event => { if (event.isMainFrame) guard(event); });
-    window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    const window = wiki;
     try {
-      await window.loadURL(wikiURL);
+      await window.loadURL(target.href);
       return true;
     } catch {
-      if (!window.isDestroyed()) window.close();
+      if (createWindow && !window.isDestroyed()) window.close();
       return false;
     }
   });

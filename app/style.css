@@ -31,6 +31,7 @@ table {width:100%; border-collapse:collapse; font-size:12px; font-variant-numeri
 th,td {padding:6px 3px; text-align:left; border-bottom:1px solid #3e444a; overflow-wrap:anywhere;}
 td button {padding:1px 6px; min-height:28px;}
 footer {margin-top:24px; border-top:1px solid #394048; padding-top:12px;}
+footer form {flex-basis:100%; margin:0 0 4px;}
 footer p {font-size:12px;}
 #collapse {min-width:34px; font-size:20px;}
 .sr-only {position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);}

@@ -1,7 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const { clipboard } = require('electron');
+const { BrowserWindow, clipboard, session } = require('electron');
 const { gameOrigin } = require('../app/readers.cjs');
 
 function fixture(gameSession) {
@@ -68,6 +68,20 @@ async function run({ win, game, live }) {
   await wait("document.querySelector('#supplies-status').textContent === 'Restock list copied.'");
   assert.equal(await clipboard.readText(), 'Up to 500 × Bronze Arrow');
   assert.equal(await command("desktop.copyRestock([{name:'Arrow', quantity:-1, minimum:false}])"), false);
+  session.fromPartition('sankoquest-wiki').protocol.handle('https', request =>
+    new URL(request.url).hostname === 'sankoquest.wiki' ? new Response('<title>Wiki fixture</title>') : new Response(null, { status: 400 }));
+  assert.equal(await command("desktop.wiki({query:'Frost Wight'})"), false);
+  await command("const wikiForm = document.querySelector('#search-wiki'); wikiForm.elements.namedItem('query').value = 'Frost Wight & Yeti'; wikiForm.requestSubmit()");
+  await wait("!document.querySelector('#search-wiki button').disabled");
+  const wiki = BrowserWindow.getAllWindows().find(candidate => candidate !== win);
+  assert.ok(wiki);
+  const wikiResult = new URL(wiki.webContents.getURL());
+  assert.equal(wikiResult.origin, 'https://sankoquest.wiki');
+  assert.equal(wikiResult.searchParams.get('search'), 'Frost Wight & Yeti');
+  assert.equal(await wiki.webContents.executeJavaScript("typeof desktop"), 'undefined');
+  assert.equal(await command("desktop.wiki('Fishing')"), true);
+  assert.equal(new URL(wiki.webContents.getURL()).searchParams.get('search'), 'Fishing');
+  wiki.close();
   const reloaded = new Promise(resolve => page.once('did-finish-load', resolve));
   page.reload();
   await reloaded;

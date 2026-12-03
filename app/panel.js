@@ -252,8 +252,24 @@ $('reload-game').addEventListener('click', async () => {
   } finally { $('reload-game').disabled = false; }
 });
 $('open-browser').addEventListener('click', () => desktop.browser());
-$('open-wiki').addEventListener('click', async () => {
-  $('app-status').textContent = await desktop.wiki() ? '' : 'The wiki could not be reached. Try again.';
+async function openWiki(query) {
+  const search = $('search-wiki').querySelector('button');
+  search.disabled = true;
+  $('open-wiki').disabled = true;
+  try {
+    $('app-status').textContent = await desktop.wiki(query) ? '' : 'The wiki could not be reached. Try again.';
+  } catch {
+    $('app-status').textContent = 'The wiki could not be reached. Try again.';
+  } finally {
+    search.disabled = false;
+    $('open-wiki').disabled = false;
+  }
+}
+$('open-wiki').addEventListener('click', () => openWiki());
+$('search-wiki').addEventListener('submit', event => {
+  event.preventDefault();
+  const query = event.currentTarget.elements.namedItem('query').value.trim();
+  if (query) openWiki(query);
 });
 renderTimers();
 renderGear();

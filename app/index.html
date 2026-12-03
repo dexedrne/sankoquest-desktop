@@ -53,7 +53,14 @@
       <p id="supplies-status" role="status"></p>
       <table id="supply-table" hidden><thead><tr><th>Item</th><th>Goal</th><th>In bag</th><th>Need</th><th><span class="sr-only">Remove</span></th></tr></thead><tbody id="supply-rows"></tbody></table>
     </section>
-    <footer><button id="open-wiki">Wiki</button><button id="reload-game">Reload game</button><button id="open-browser">Open in browser</button><p>Unofficial companion · Plugin data stays on this computer</p></footer>
+    <footer>
+      <form id="search-wiki">
+        <label>Search Wiki<input type="search" name="query" maxlength="100" required></label>
+        <button>Search</button>
+      </form>
+      <button id="open-wiki">Wiki</button><button id="reload-game">Reload game</button><button id="open-browser">Open in browser</button>
+      <p>Unofficial companion · Plugin data stays on this computer</p>
+    </footer>
   </div>
   <p id="app-status" role="status"></p>
 </aside>
