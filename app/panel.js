@@ -50,6 +50,31 @@ function drawRows(id, rows) {
   }));
 }
 
+function updateSpawnAlerts() {
+  const now = Date.now();
+  const alerts = state.spawnAlerts === true ? state.timers
+    .filter(timer => timer.startedAt != null && Number.isInteger(timer.estimate) && timer.estimate > 0)
+    .map(timer => ({ name: timer.name, dueAt: timer.startedAt + timer.estimate * 1000 }))
+    .filter(({ dueAt }) => dueAt > now && dueAt <= now + LIMIT * 1000) : [];
+  desktop.spawnAlerts(alerts).catch(() => {});
+}
+const respawnAlerts = $('respawn-alerts');
+respawnAlerts.checked = state.spawnAlerts === true;
+respawnAlerts.addEventListener('change', () => {
+  state.spawnAlerts = respawnAlerts.checked;
+  save();
+  if (!state.spawnAlerts) {
+    $('respawn-alert-status').textContent = '';
+    $('collapse').removeAttribute('data-respawn-due');
+  }
+  updateSpawnAlerts();
+});
+desktop.onSpawnDue(name => {
+  if (!state.spawnAlerts) return;
+  $('respawn-alert-status').textContent = 'Check spawn · ' + name;
+  $('collapse').setAttribute('data-respawn-due', '');
+});
+
 function renderTimers() {
   $('timers').replaceChildren(...state.timers.map(timer => {
     const card = node('article');
@@ -101,6 +126,7 @@ function renderTimers() {
     return card;
   }));
   $('add-timer').querySelector('button').disabled = state.timers.length >= 12;
+  updateSpawnAlerts();
   tick();
 }
 function tick() {

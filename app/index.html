@@ -11,7 +11,8 @@
 </head>
 <body>
 <aside aria-label="SankoQuest plugins">
-  <header><h1>SankoQuest Desktop</h1><button id="collapse" aria-label="Collapse sidebar" aria-expanded="true">›</button></header>
+  <header><h1>SankoQuest Desktop</h1><button id="collapse" aria-label="Collapse sidebar" aria-expanded="true" aria-describedby="respawn-alert-status">›</button></header>
+  <p id="respawn-alert-status" role="status"></p>
   <div id="sidebar">
     <nav aria-label="Plugins">
       <button data-tab="caves" aria-pressed="true">Caves</button>
@@ -21,6 +22,7 @@
     <section id="caves">
       <h2>Cave respawns</h2>
       <p class="help">Set an interval to start counting down on the first mark. Mark the same enemy back to update the estimate from up to five readings.</p>
+      <label class="timer-alert-toggle"><input id="respawn-alerts" type="checkbox"> Desktop respawn alerts</label>
       <div id="timers"></div>
       <form id="add-timer">
         <label>Timer name<input name="name" maxlength="32" placeholder="North cave spawn" required></label>

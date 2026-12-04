@@ -8,6 +8,10 @@ contextBridge.exposeInMainWorld('desktop', {
     ipcRenderer.on('desktop:shortcut', (_event, action) => callback(action));
   },
   collapse: value => ipcRenderer.invoke('desktop:collapse', value),
+  spawnAlerts: alerts => ipcRenderer.invoke('desktop:spawn-alerts', alerts),
+  onSpawnDue: callback => {
+    ipcRenderer.on('desktop:spawn-due', (_event, name) => callback(name));
+  },
   reload: () => ipcRenderer.invoke('desktop:reload'),
   browser: () => ipcRenderer.invoke('desktop:browser'),
   wiki: query => ipcRenderer.invoke('desktop:wiki', query),

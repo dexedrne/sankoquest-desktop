@@ -26,6 +26,8 @@ form {display:flex; flex-wrap:wrap; align-items:end; gap:8px; margin:13px 0;}
 .timer output {color:#f1d39d; font-variant-numeric:tabular-nums;}
 .timer details {margin:8px 0;}
 .timer summary {cursor:pointer;}
+.timer-alert-toggle {display:flex; align-items:center; gap:8px;}
+.timer-alert-toggle input {width:auto; min-height:0; margin:0;}
 small {color:#b6bec2;}
 table {width:100%; border-collapse:collapse; font-size:12px; font-variant-numeric:tabular-nums;}
 th,td {padding:6px 3px; text-align:left; border-bottom:1px solid #3e444a; overflow-wrap:anywhere;}
@@ -33,5 +35,9 @@ td button {padding:1px 6px; min-height:28px;}
 footer {margin-top:24px; border-top:1px solid #394048; padding-top:12px;}
 footer form {flex-basis:100%; margin:0 0 4px;}
 footer p {font-size:12px;}
-#collapse {min-width:34px; font-size:20px;}
+#collapse {position:relative; min-width:34px; font-size:20px;}
+#collapse[data-respawn-due] {border-color:#f4d59b;}
+#collapse[data-respawn-due]::after {content:'•'; position:absolute; right:3px; top:1px; font:12px/1 system-ui; color:#f4d59b;}
+#respawn-alert-status:empty {margin:0;}
+body.collapsed #respawn-alert-status {position:absolute; clip-path:inset(50%);}
 .sr-only {position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);}

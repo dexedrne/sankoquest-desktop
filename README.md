@@ -17,7 +17,7 @@ Windows SmartScreen and macOS Gatekeeper may flag these previews. The Windows ex
 
 ## Plugins
 
-- **Caves** keeps manual timers for the Oasis snail and Frost Cave enemies. Enter a known interval or mark a spawn down and back to estimate it from your last five measurements.
+- **Caves** keeps manual timers for the Oasis snail and Frost Cave enemies. Enter a known interval or mark a spawn down and back to estimate it from your last five measurements. Turn on desktop respawn alerts to get an in-app indicator when a countdown ends while the app is running. The operating system may also show a notification.
 - **Gear** reads the open Equipment Stats dialog and compares it against up to five named snapshots.
 - **Supplies** reads the open inventory, compares it to up to eight stock targets, and copies a restock list. Abbreviated stacks such as `2K` display a minimum count and an upper bound for the shortfall.
 - **Wiki** opens the community SankoQuest Wiki in a separate window while the game stays open. Search for items, monsters, and guides from the sidebar.

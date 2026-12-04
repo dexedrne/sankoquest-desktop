@@ -71,6 +71,25 @@ async function run({ win, game, live }) {
   await command("document.querySelector('.timer button').click()");
   assert.equal(await command("document.querySelector('.timer button').textContent"), 'Mark back');
   assert.match(await command("document.querySelector('.timer output').textContent"), /^1:59$|^2:00$/);
+  await command(`
+    const getYeti = () => [...document.querySelectorAll('.timer')].find(card => card.querySelector('h3').textContent === 'Yeti');
+    const intervalForm = getYeti().querySelector('form');
+    intervalForm.querySelector('input[type=number]').value = 1;
+    intervalForm.requestSubmit();
+    document.querySelector('#respawn-alerts').click();
+    getYeti().querySelector('.timer-actions button').click();
+    getYeti().querySelector('[aria-label="Cancel · Yeti"]').click();
+  `);
+  await new Promise(resolve => setTimeout(resolve, 1150));
+  assert.equal(await command("document.querySelector('#respawn-alert-status').textContent"), '');
+  await command("getYeti().querySelector('.timer-actions button').click(); document.querySelector('#collapse').click()");
+  await wait("document.body.classList.contains('collapsed')");
+  await wait("document.querySelector('#respawn-alert-status').textContent.includes('Yeti')");
+  assert.equal(await command("document.querySelector('#collapse').hasAttribute('data-respawn-due')"), true);
+  await command("document.querySelector('#collapse').click()");
+  await wait("!document.body.classList.contains('collapsed')");
+  await command("document.querySelector('#respawn-alerts').click()");
+  assert.equal(await command("document.querySelector('#collapse').hasAttribute('data-respawn-due')"), false);
   await command("document.querySelector('[data-tab=gear]').click(); document.querySelector('#read-gear').click()");
   await wait("document.querySelector('#gear-rows').textContent.includes('+8')");
   await command("const gearForm = document.querySelector('#save-gear'); gearForm.elements.namedItem('name').value = 'Cave'; gearForm.requestSubmit()");

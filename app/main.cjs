@@ -1,9 +1,10 @@
 'use strict';
 
-const { app, BrowserWindow, WebContentsView, clipboard, ipcMain, net, protocol, session, shell } = require('electron');
+const { app, BrowserWindow, Notification, WebContentsView, clipboard, ipcMain, net, protocol, session, shell } = require('electron');
 const { join } = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { gameOrigin, equipmentScript, inventoryScript, validEquipment } = require('./readers.cjs');
+const { LIMIT } = require('./model.js');
 
 const panelURL = 'sanko-tools://app/index.html';
 const gameURL = gameOrigin + '/';
@@ -97,6 +98,25 @@ async function launch() {
     resize();
     if (collapsed && !game.webContents.isDestroyed()) game.webContents.focus();
   });
+  let spawnTimeouts = [];
+  internal('desktop:spawn-alerts', alerts => {
+    const now = Date.now();
+    if (!Array.isArray(alerts) || alerts.length > 12 || alerts.some(alert =>
+      typeof alert?.name !== 'string' || !alert.name.trim() || alert.name.length > 32 ||
+      /[\u0000-\u001f\u007f\u0085\u2028\u2029]/u.test(alert.name) ||
+      !Number.isSafeInteger(alert.dueAt) || alert.dueAt > now + LIMIT * 1000)) return false;
+    spawnTimeouts.forEach(clearTimeout);
+    spawnTimeouts = alerts.filter(({ dueAt }) => dueAt > now).map(({ name, dueAt }) => setTimeout(() => {
+      if (win.isDestroyed()) return;
+      const panel = win.webContents;
+      if (panel.getURL() !== panelURL) return;
+      panel.send('desktop:spawn-due', name);
+      try {
+        if (Notification.isSupported()) new Notification({ title: 'SankoQuest respawn timer', body: 'Check ' + name }).show();
+      } catch (error) { console.warn('Unable to show a desktop respawn notification:', error.message); }
+    }, dueAt - now));
+    return true;
+  });
   internal('desktop:reload', () => game.webContents.loadURL(gameURL).then(() => true, () => false));
   internal('desktop:browser', () => shell.openExternal(gameURL));
   let wiki;
@@ -174,6 +194,7 @@ async function launch() {
   }
 
   win.on('closed', () => {
+    spawnTimeouts.forEach(clearTimeout);
     if (!game.webContents.isDestroyed()) game.webContents.close();
   });
   const panelReady = win.loadURL(panelURL);
