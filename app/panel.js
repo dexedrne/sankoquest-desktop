@@ -188,7 +188,7 @@ $('read-gear').addEventListener('click', async () => {
   $('gear-status').textContent = 'Reading equipment…';
   try {
     latest = await desktop.equipment();
-    $('gear-status').textContent = latest ? 'Read current equipment.' : 'Open Equipment Stats in the game and try again.';
+    $('gear-status').textContent = latest ? 'Read current equipment.' : 'Open Equipment Stats from the game’s Equipment tab and try again.';
   } catch { $('gear-status').textContent = 'Unable to read equipment.'; }
   readingGear = false;
   renderGear();

@@ -20,7 +20,12 @@ function fixture(gameSession) {
     labels.map(label => '<div><span>' + label + ':</span><span>' + (values[label] ?? '0') + '</span></div>').join('')).join('');
   gameSession.protocol.handle('https', request => new URL(request.url).origin === gameOrigin
     ? new Response('<!doctype html><main id="fixture"><div data-inventory-slot><img alt="Bronze Arrow"><span>2K</span></div>' +
-       '<section role="dialog" aria-label="Equipment stats"><div>' + markup + '</div></section></main>',
+       '<div class="hud-inventory">' +
+       '<button id="equipment-info" hidden onclick="setTimeout(() => document.querySelector(\'#stats-fixture\').hidden = false, 30)">i</button>' +
+       '<div role="group" aria-label="Game tabs"><button title="Equipment" ' +
+       'onclick="setTimeout(() => document.querySelector(\'#equipment-info\').hidden = false, 30)">Equipment</button></div></div>' +
+       '<section role="dialog" aria-label="Equipment stats" id="stats-fixture" hidden><div>' + markup + '</div></section>' +
+       '<section role="dialog" aria-label="Bank" id="bank-fixture" hidden>Bank</section></main>',
       { headers: { 'Content-Type': 'text/html' } })
     : new Response(null, { status: 404 }));
 }
@@ -133,15 +138,17 @@ async function run({ win, game, live }) {
   assert.equal(await command("getFrost().querySelector('output').textContent"), 'Ready to measure');
   await command("document.querySelector('[data-tab=gear]').click(); document.querySelector('#read-gear').click()");
   await wait("document.querySelector('#gear-rows').textContent.includes('+8')");
+  assert.equal(await game.webContents.executeJavaScript("document.querySelector('#stats-fixture').hidden"), false);
   await command("const gearForm = document.querySelector('#save-gear'); gearForm.elements.namedItem('name').value = 'Cave'; gearForm.requestSubmit()");
   assert.equal(await command("document.querySelector('#baseline').value"), 'Cave');
-  await game.webContents.executeJavaScript("document.querySelector('[role=dialog]').hidden = true");
+  await game.webContents.executeJavaScript("document.querySelector('#stats-fixture').hidden = true; document.querySelector('#bank-fixture').hidden = false");
   assert.equal(await command("document.querySelector('#read-gear').click(); document.querySelector('#save-gear-button').disabled"), true);
   await wait("!document.querySelector('#read-gear').disabled");
   assert.equal(await command("document.querySelector('#save-gear-button').disabled"), true);
+  assert.equal(await game.webContents.executeJavaScript("document.querySelector('#stats-fixture').hidden"), true);
   const slashStats = "[...document.querySelector('#gear-rows').rows].find(row => row.cells[0].textContent === 'Slash attack').cells";
   assert.deepEqual(await command(`Array.from(${slashStats}, cell => cell.textContent)`), ['Slash attack', '—', '+8', '—']);
-  await game.webContents.executeJavaScript("document.querySelector('[role=dialog]').hidden = false");
+  await game.webContents.executeJavaScript("document.querySelector('#bank-fixture').hidden = true; document.querySelector('#stats-fixture').hidden = false");
   await command("document.querySelector('#read-gear').click()");
   await wait("!document.querySelector('#save-gear-button').disabled");
   assert.deepEqual(await command(`Array.from(${slashStats}, cell => cell.textContent)`), ['Slash attack', '+8', '+8', '0']);

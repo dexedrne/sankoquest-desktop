@@ -36,9 +36,33 @@ const groups = {
 };
 const bonusNames = Object.values(groups).flatMap(Object.values);
 
-function readEquipment(groups, bonusNames) {
-  const dialog = document.querySelector('[role="dialog"][aria-label="Equipment stats"]');
-  if (!isVisible(dialog)) return null;
+async function readEquipment(groups, bonusNames) {
+  const getStats = () => [...document.querySelectorAll('[role="dialog"][aria-label="Equipment stats"]')].find(isVisible);
+  const getInfoButton = () => [...document.querySelectorAll('.hud-inventory button')]
+    .find(button => button.textContent.trim() === 'i' && !button.disabled && isVisible(button));
+  const waitFor = async find => {
+    for (let attempt = 0; attempt < 14; attempt++) {
+      const match = find();
+      if (match) return match;
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+  };
+  let dialog = getStats();
+  if (!dialog) {
+    const otherDialogOpen = () => [...document.querySelectorAll('[role="dialog"]')].some(isVisible);
+    if (otherDialogOpen()) return null;
+    let info = getInfoButton();
+    if (!info) {
+      const tab = document.querySelector('[role="group"][aria-label="Game tabs"] button[title="Equipment"]');
+      if (!isVisible(tab) || tab.disabled) return null;
+      tab.click();
+      info = await waitFor(getInfoButton);
+    }
+    if (!info || otherDialogOpen()) return null;
+    info.click();
+    dialog = await waitFor(getStats);
+    if (!dialog) return null;
+  }
   const first = [...dialog.querySelectorAll('div')].find(node =>
     !node.childElementCount && node.textContent.trim() === 'Attack Bonuses');
   if (!first) return null;
