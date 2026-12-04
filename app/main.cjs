@@ -1,8 +1,9 @@
 'use strict';
 
-const { app, BrowserWindow, Notification, WebContentsView, clipboard, dialog, ipcMain, net, protocol, session, shell } = require('electron');
+const { app, BrowserWindow, Notification, WebContentsView, clipboard, dialog, ipcMain, net, protocol, screen, session, shell } = require('electron');
 const { execFile } = require('node:child_process');
 const { once } = require('node:events');
+const { readFileSync, renameSync, writeFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { gameOrigin, equipmentScript, inventoryScript, validEquipment } = require('./readers.cjs');
@@ -57,10 +58,32 @@ async function launch() {
   configurePermissions(session.defaultSession);
   if (smokeMode && process.argv.includes('--smoke')) require('../tests/desktop.cjs').fixture(gameSession);
 
+  const windowStatePath = join(app.getPath('userData'), 'window-state.json');
+  let restoredWindow;
+  try { restoredWindow = JSON.parse(readFileSync(windowStatePath, 'utf8')); } catch {}
+  const { width: screenWidth, height: screenHeight } = screen.getPrimaryDisplay().workAreaSize;
+  const minWidth = 850, minHeight = 550;
+  const fit = (value, fallback, minimum, available) => {
+    const preferred = Number.isSafeInteger(value) && value >= minimum ? value : fallback;
+    return Math.max(minimum, Math.min(preferred, available));
+  };
   const win = new BrowserWindow({
-    title: 'SankoQuest Desktop', width: 1400, height: 880, minWidth: 850, minHeight: 550,
+    title: 'SankoQuest Desktop', minWidth, minHeight,
+    width: fit(restoredWindow?.width, 1400, minWidth, screenWidth),
+    height: fit(restoredWindow?.height, 880, minHeight, screenHeight),
     autoHideMenuBar: true, backgroundColor: '#101419',
     webPreferences: { ...untrustedPreferences, preload: join(__dirname, 'preload.cjs') },
+  });
+  if (restoredWindow?.maximized === true) win.maximize();
+  win.on('close', () => {
+    const { width, height } = win.getNormalBounds();
+    const temporary = windowStatePath + '.tmp';
+    try {
+      writeFileSync(temporary, JSON.stringify({ width, height, maximized: win.isMaximized() }) + '\n', { mode: 0o600 });
+      renameSync(temporary, windowStatePath);
+    } catch (error) {
+      console.warn('Unable to save window size:', error.message);
+    }
   });
   mainWindow = win;
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));

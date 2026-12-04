@@ -29,7 +29,7 @@ Press **Ctrl+Shift+B** to toggle the sidebar and **Ctrl+K** to focus Wiki search
 
 The sidebar narrows on smaller windows to give the game more room. The plugin tabs and collapse button stay visible while you scroll.
 
-Opening the app again brings your existing game window forward.
+Opening the app again brings your existing game window forward. When you close and reopen the app, it restores your window size and maximized setting.
 
 Use **Save backup** to export a local JSON file with your timers, gear baselines, and stock goals. **Restore backup** can replace those entries on another computer after you confirm. Restored timers begin idle. The backup contains no wallet or account session data.
 

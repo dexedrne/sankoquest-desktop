@@ -365,6 +365,12 @@ async function run({ win, game, live }) {
   assert.equal(game.getVisible(), true);
   assert.equal(await game.webContents.executeJavaScript("Boolean(document.querySelector('#fixture'))"), true);
   assert.equal(await game.webContents.executeJavaScript('typeof window.fixtureFreezeMarker'), 'undefined');
+  win.setSize(1020, 640);
+  const { width: savedWidth, height: savedHeight } = win.getNormalBounds();
+  const maximized = win.isMaximized();
+  win.emit('close');
+  const savedWindow = JSON.parse(await readFile(join(app.getPath('userData'), 'window-state.json'), 'utf8'));
+  assert.deepEqual(savedWindow, { width: savedWidth, height: savedHeight, maximized });
   console.log('Electron fixture passed: single instance, sandbox, shortcuts, timers, gear, supplies, reload, wiki, persistence, backups, updates and game recovery.');
 }
 
