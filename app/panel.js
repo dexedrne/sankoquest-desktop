@@ -275,6 +275,21 @@ async function collapseSidebar(collapsed) {
   }
 }
 $('collapse').addEventListener('click', () => collapseSidebar(!document.body.classList.contains('collapsed')));
+const wikiSearchInput = $('search-wiki').elements.namedItem('query');
+for (const [control, keys] of [[$('collapse'), 'Shift+B'], [wikiSearchInput, 'K']]) {
+  const modifier = desktop.shortcutModifier;
+  const label = modifier === 'Meta' ? 'Cmd' : 'Ctrl';
+  control.setAttribute('aria-keyshortcuts', modifier + '+' + keys);
+  control.title = label + '+' + keys;
+}
+desktop.onShortcut(async action => {
+  if (action === 'sidebar') {
+    $('collapse').click();
+  } else if (action === 'wiki') {
+    if (document.body.classList.contains('collapsed')) await collapseSidebar(false);
+    wikiSearchInput.focus();
+  }
+});
 $('reload-game').addEventListener('click', async () => {
   reloadingGame = true;
   latest = null;

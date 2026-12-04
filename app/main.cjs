@@ -71,6 +71,21 @@ async function launch() {
   win.on('resize', resize);
   resize();
 
+  const mac = process.platform === 'darwin';
+  for (const contents of [win.webContents, game.webContents]) {
+    contents.on('before-input-event', (event, input) => {
+      if (input.type !== 'keyDown' || input.alt || input.isComposing ||
+          input.meta !== mac || input.control === mac || win.webContents.getURL() !== panelURL) return;
+      const key = input.key.toLowerCase();
+      const action = key === 'b' && input.shift ? 'sidebar' : key === 'k' && !input.shift ? 'wiki' : null;
+      if (!action) return;
+      event.preventDefault();
+      if (input.isAutoRepeat) return;
+      if (action === 'wiki') win.webContents.focus();
+      win.webContents.send('desktop:shortcut', action);
+    });
+  }
+
   const internal = (channel, handler) => ipcMain.handle(channel, (event, argument) => {
     if (event.sender !== win.webContents || event.senderFrame?.url !== panelURL) return null;
     return handler(argument);
@@ -80,6 +95,7 @@ async function launch() {
     if (typeof value !== 'boolean') return;
     collapsed = value;
     resize();
+    if (collapsed && !game.webContents.isDestroyed()) game.webContents.focus();
   });
   internal('desktop:reload', () => game.webContents.loadURL(gameURL).then(() => true, () => false));
   internal('desktop:browser', () => shell.openExternal(gameURL));

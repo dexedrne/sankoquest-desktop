@@ -47,9 +47,22 @@ async function run({ win, game, live }) {
   };
   assert.equal(await game.webContents.executeJavaScript("window.open('https://example.invalid/') === null"), true);
   const width = game.getBounds().width;
-  await command("document.querySelector('#collapse').click()");
+  const commandKey = process.platform === 'darwin' ? 'meta' : 'control';
+  const shortcut = (contents, keyCode, modifiers) => {
+    contents.focus();
+    contents.sendInputEvent({ type: 'keyDown', keyCode, modifiers });
+    contents.sendInputEvent({ type: 'keyUp', keyCode, modifiers });
+  };
+  await game.webContents.executeJavaScript("window.sawSidebarShortcut = false; addEventListener('keydown', event => { if(event.key.toLowerCase() === 'b') window.sawSidebarShortcut = true })");
+  shortcut(game.webContents, 'B', [commandKey, 'shift']);
   await wait("document.body.classList.contains('collapsed')");
   assert.equal(game.getBounds().width, width + 316);
+  assert.equal(await game.webContents.executeJavaScript('window.sawSidebarShortcut'), false);
+  shortcut(game.webContents, 'K', [commandKey]);
+  await wait("!document.body.classList.contains('collapsed')");
+  await wait("document.activeElement === document.querySelector('#search-wiki input')");
+  shortcut(page, 'B', [commandKey, 'shift']);
+  await wait("document.body.classList.contains('collapsed')");
   await command("document.querySelector('#collapse').click()");
   await wait("!document.body.classList.contains('collapsed')");
   assert.equal(await command("document.querySelectorAll('.timer').length"), 5);

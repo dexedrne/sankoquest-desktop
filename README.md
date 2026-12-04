@@ -22,6 +22,8 @@ Windows SmartScreen and macOS Gatekeeper may flag these previews. The Windows ex
 - **Supplies** reads the open inventory, compares it to up to eight stock targets, and copies a restock list. Abbreviated stacks such as `2K` display a minimum count and an upper bound for the shortfall.
 - **Wiki** opens the community SankoQuest Wiki in a separate window while the game stays open. Search for items, monsters, and guides from the sidebar.
 
+Press **Ctrl+Shift+B** to toggle the sidebar and **Ctrl+K** to focus Wiki search. Use **Command** instead of Ctrl on Mac. Both shortcuts work while you're focused on the game.
+
 Plugin data stays in the local desktop app. The live game handles sign-in in a separate sandboxed browser view. The desktop browser does not inherit extensions or sign-in sessions from your regular browser. Sign-in compatibility can vary by provider.
 
 To connect a mobile wallet, choose **Log In**, **Continue with a wallet**, and your wallet. Scan the QR code from your wallet app when prompted.
