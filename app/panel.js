@@ -198,7 +198,11 @@ function renderGear() {
     items?.length ? items : ['No items equipped.'];
   $('equipped-items-list').replaceChildren(...(latest ? names : []).map(name => {
     const item = document.createElement('li');
-    item.textContent = name ?? 'Unknown item';
+    if (items?.length && name) {
+      const lookup = button(name, () => openWiki(name, $('gear-status')), 'Search Wiki for ' + name);
+      lookup.className = 'item-wiki';
+      item.append(lookup);
+    } else item.textContent = name ?? 'Unknown item';
     return item;
   }));
 }
@@ -438,14 +442,15 @@ for (const [id, restore] of [['export-backup', false], ['restore-backup', true]]
     }
   });
 }
-async function openWiki(query) {
+async function openWiki(query, status = $('app-status')) {
   const search = $('search-wiki').querySelector('button');
+  if (search.disabled) return;
   search.disabled = true;
   $('open-wiki').disabled = true;
   try {
-    $('app-status').textContent = await desktop.wiki(query) ? '' : 'The wiki could not be reached. Try again.';
+    status.textContent = await desktop.wiki(query) ? '' : 'The wiki could not be reached. Try again.';
   } catch {
-    $('app-status').textContent = 'The wiki could not be reached. Try again.';
+    status.textContent = 'The wiki could not be reached. Try again.';
   } finally {
     search.disabled = false;
     $('open-wiki').disabled = false;

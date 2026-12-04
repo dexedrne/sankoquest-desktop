@@ -21,7 +21,7 @@ Windows SmartScreen and macOS Gatekeeper may flag these previews. The Windows ex
 ## Plugins
 
 - **Caves** keeps manual timers for the Oasis snail and Frost Cave enemies. Use **Edit timer** to rename a spawn or set a known interval while it is idle. Leave the interval blank to start in measuring mode. Each observed return updates the estimate from up to five measurements. **Undo reading** restores the previous estimate and measurement history. Turn on desktop respawn alerts to see all due spawns in the sidebar, including after reopening the client. System notifications are sent while the app is running. Linux uses `notify-send` when available.
-- **Gear** opens Equipment Stats when you choose **Read equipment**. Expand **Equipped items** to see the names of your current gear, and compare your bonuses against up to five named snapshots.
+- **Gear** opens Equipment Stats when you choose **Read equipment**. Expand **Equipped items** and select a name to look it up on the Wiki. You can compare your bonuses against up to five named snapshots.
 - **Supplies** opens your bag when you choose **Read inventory**, compares it to up to eight stock targets, and copies a restock list. Abbreviated stacks such as `2K` display a minimum count and an upper bound for the shortfall.
 - **Wiki** opens the community SankoQuest Wiki in a separate window while the game stays open. Search for items, monsters, and guides from the sidebar.
 

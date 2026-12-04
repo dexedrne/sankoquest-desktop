@@ -193,6 +193,13 @@ async function run({ win, game, live }) {
     ['Bronze full helm', 'Iron platebody', 'Unknown item']);
   await command("document.querySelector('#equipped-items-summary').click()");
   assert.equal(await command("document.querySelector('#equipped-items').open"), true);
+  assert.equal(await command("document.querySelector('#equipped-items-list li:last-child').querySelector('button')"), null);
+  session.fromPartition('sankoquest-wiki').protocol.handle('https', request =>
+    new URL(request.url).hostname === 'sankoquest.wiki' ? new Response('<title>Wiki fixture</title>') : new Response(null, { status: 400 }));
+  await command("document.querySelector('[aria-label=\"Search Wiki for Bronze full helm\"]').click()");
+  await wait("!document.querySelector('#search-wiki button').disabled");
+  const itemWiki = BrowserWindow.getAllWindows().find(candidate => candidate !== win);
+  assert.equal(new URL(itemWiki.webContents.getURL()).searchParams.get('search'), 'Bronze full helm');
   assert.equal(await game.webContents.executeJavaScript("document.querySelector('#stats-fixture').hidden"), false);
   await command("const gearForm = document.querySelector('#save-gear'); gearForm.elements.namedItem('name').value = 'Cave'; gearForm.requestSubmit()");
   assert.equal(await command("document.querySelector('#baseline').value"), 'Cave');
@@ -238,8 +245,6 @@ async function run({ win, game, live }) {
     ['Bronze Arrow', (2500).toLocaleString(), '—', '—']);
   await command("document.querySelector('#read-supplies').click()");
   await wait("!document.querySelector('#copy-restock').disabled");
-  session.fromPartition('sankoquest-wiki').protocol.handle('https', request =>
-    new URL(request.url).hostname === 'sankoquest.wiki' ? new Response('<title>Wiki fixture</title>') : new Response(null, { status: 400 }));
   assert.equal(await command("desktop.wiki({query:'Frost Wight'})"), false);
   await command("const wikiForm = document.querySelector('#search-wiki'); wikiForm.elements.namedItem('query').value = 'Frost Wight & Yeti'; wikiForm.requestSubmit()");
   await wait("!document.querySelector('#search-wiki button').disabled");
