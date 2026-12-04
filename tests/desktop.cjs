@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { mkdtemp, readFile, rm, writeFile } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
-const { BrowserWindow, clipboard, dialog, session } = require('electron');
+const { app, BrowserWindow, clipboard, dialog, net, session, shell } = require('electron');
 const { gameOrigin } = require('../app/readers.cjs');
 
 function fixture(gameSession) {
@@ -214,7 +214,45 @@ async function run({ win, game, live }) {
     Object.assign(dialog, { showSaveDialog, showOpenDialog, showMessageBox });
     await rm(directory, { recursive: true, force: true });
   }
-  console.log('Electron fixture passed: sandbox, sidebar sizing, timers, gear, supplies, reload, wiki, persistence and backups.');
+  const { fetch } = net;
+  const { openExternal } = shell;
+  const major = Number(app.getVersion().split('.')[0]);
+  const newest = 'v' + (major + 10) + '.0.0';
+  const suffix = process.platform === 'linux' ? 'linux-x64.tar.gz' :
+    process.platform === 'win32' ? 'win-x64.zip' : 'mac-' + process.arch + '.zip';
+  const release = (tag, draft = false, platform = suffix) => ({
+    tag_name: tag, draft, assets: [{ name: 'SankoQuest-Desktop-' + tag.slice(1) + '-' + platform, state: 'uploaded' }],
+  });
+  let reply = () => Response.json([
+    release('v' + (major + 9) + '.0.0'),
+    release(newest),
+    release('v' + (major + 11) + '.0.0', true),
+    release('v' + (major + 12) + '.0.0', false, 'wrong-platform.zip'),
+  ]);
+  const opened = [];
+  try {
+    net.fetch = async (url, options) => url === 'https://api.github.com/repos/dexedrne/sankoquest-desktop/releases?per_page=20'
+      ? reply() : fetch(url, options);
+    shell.openExternal = async url => { opened.push(url); };
+    const check = () => command("document.querySelector('#check-update').click()");
+    await check();
+    await wait(`document.querySelector('#update-status').textContent.includes('${newest}')`);
+    await command("document.querySelector('#open-update').click()");
+    for (let i = 0; i < 20 && !opened.length; i++) await new Promise(resolve => setTimeout(resolve, 50));
+    assert.deepEqual(opened, ['https://github.com/dexedrne/sankoquest-desktop/releases/tag/' + newest]);
+    reply = () => Response.json([release('v' + app.getVersion())]);
+    await check();
+    await wait("document.querySelector('#update-status').textContent.includes('up to date')");
+    assert.equal(await command("document.querySelector('#open-update').hidden"), true);
+    reply = () => new Response(null, { status: 503 });
+    await check();
+    await wait("document.querySelector('#update-status').textContent.includes('Could not check')");
+    assert.equal(await command("document.querySelector('#check-update').disabled"), false);
+  } finally {
+    net.fetch = fetch;
+    shell.openExternal = openExternal;
+  }
+  console.log('Electron fixture passed: sandbox, shortcuts, timers, gear, supplies, reload, wiki, persistence, backups and updates.');
 }
 
 module.exports = { fixture, run };

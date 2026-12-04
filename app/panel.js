@@ -348,6 +348,25 @@ $('reload-game').addEventListener('click', async () => {
   updateReadButtons();
 });
 $('open-browser').addEventListener('click', () => desktop.browser());
+$('check-update').addEventListener('click', async () => {
+  const check = $('check-update');
+  const status = $('update-status');
+  check.disabled = true;
+  $('open-update').hidden = true;
+  status.textContent = 'Checking for updates…';
+  try {
+    const { current, available } = await desktop.checkUpdate();
+    status.textContent = available ? 'Update available · ' + available + ' (installed ' + current + ')' : current + ' is up to date.';
+    $('open-update').hidden = !available;
+  } catch {
+    status.textContent = 'Could not check for updates. Try again.';
+  } finally {
+    check.disabled = false;
+  }
+});
+$('open-update').addEventListener('click', async () => {
+  try { await desktop.openUpdate(); } catch { $('update-status').textContent = 'Could not open the release page.'; }
+});
 for (const [id, restore] of [['export-backup', false], ['restore-backup', true]]) {
   $(id).addEventListener('click', async () => {
     const status = $('backup-status');

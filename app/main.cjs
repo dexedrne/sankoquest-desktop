@@ -7,6 +7,7 @@ const { pathToFileURL } = require('node:url');
 const { gameOrigin, equipmentScript, inventoryScript, validEquipment } = require('./readers.cjs');
 const { LIMIT } = require('./model.js');
 const { backupData, readBackup, writeBackup } = require('./backup.cjs');
+const { releaseFeed, releasePage, compareTags, newestCompatibleRelease } = require('./updates.cjs');
 
 const panelURL = 'sanko-tools://app/index.html';
 const gameURL = gameOrigin + '/';
@@ -128,6 +129,21 @@ async function launch() {
   });
   internal('desktop:reload', () => game.webContents.loadURL(gameURL).then(() => true, () => false));
   internal('desktop:browser', () => shell.openExternal(gameURL));
+  let availableUpdate = null;
+  internal('desktop:check-update', async () => {
+    availableUpdate = null;
+    const response = await net.fetch(releaseFeed, {
+      headers: { Accept: 'application/vnd.github+json' },
+      credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(6000),
+    });
+    if (!response.ok) throw new Error('Could not read releases');
+    const newest = newestCompatibleRelease(await response.json(), process.platform, process.arch);
+    if (!newest) throw new Error('No compatible release found');
+    const current = 'v' + app.getVersion();
+    availableUpdate = compareTags(newest, current) > 0 ? newest : null;
+    return { current, available: availableUpdate };
+  });
+  internal('desktop:open-update', () => availableUpdate ? shell.openExternal(releasePage + availableUpdate) : false);
   const backupFilter = [{ name: 'SankoQuest backup', extensions: ['json'] }];
   internal('desktop:export-backup', async value => {
     const data = backupData(value);

@@ -14,6 +14,8 @@ contextBridge.exposeInMainWorld('desktop', {
   },
   reload: () => ipcRenderer.invoke('desktop:reload'),
   browser: () => ipcRenderer.invoke('desktop:browser'),
+  checkUpdate: () => ipcRenderer.invoke('desktop:check-update'),
+  openUpdate: () => ipcRenderer.invoke('desktop:open-update'),
   wiki: query => ipcRenderer.invoke('desktop:wiki', query),
   equipment: () => ipcRenderer.invoke('desktop:equipment'),
   supplies: names => ipcRenderer.invoke('desktop:supplies', names),

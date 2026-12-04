@@ -35,8 +35,8 @@ td button {padding:1px 6px; min-height:28px;}
 footer {margin-top:24px; border-top:1px solid #394048; padding-top:12px;}
 footer form {flex-basis:100%; margin:0 0 4px;}
 footer p {font-size:12px;}
-#backup-status {flex-basis:100%; margin:0;}
-#backup-status:empty {display:none;}
+#backup-status,#update-status {flex-basis:100%; margin:0;}
+#backup-status:empty,#update-status:empty {display:none;}
 #collapse {position:relative; min-width:34px; font-size:20px;}
 #collapse[data-respawn-due] {border-color:#f4d59b;}
 #collapse[data-respawn-due]::after {content:'•'; position:absolute; right:3px; top:1px; font:12px/1 system-ui; color:#f4d59b;}

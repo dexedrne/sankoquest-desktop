@@ -5,6 +5,7 @@ An unofficial desktop companion for Sigma SankoQuest. The live game opens on the
 ## Download
 
 Choose your build from [Releases](https://github.com/dexedrne/sankoquest-desktop/releases) and extract the full archive.
+Use **Check for updates** in the sidebar to look for a newer release for your platform. **View release** opens the download page in your browser.
 
 | Platform | Download | Open |
 | --- | --- | --- |
