@@ -1,6 +1,7 @@
 'use strict';
 
 const { app, BrowserWindow, Notification, WebContentsView, clipboard, ipcMain, net, protocol, session, shell } = require('electron');
+const { execFile } = require('node:child_process');
 const { join } = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { gameOrigin, equipmentScript, inventoryScript, validEquipment } = require('./readers.cjs');
@@ -111,8 +112,15 @@ async function launch() {
       const panel = win.webContents;
       if (panel.getURL() !== panelURL) return;
       panel.send('desktop:spawn-due', name);
+      const title = 'SankoQuest respawn timer';
+      const body = 'Check ' + name;
+      if (process.platform === 'linux') {
+        // Keep a slow or missing desktop notification service out of Electron's main process.
+        execFile('notify-send', ['--app-name=SankoQuest Desktop', '--', title, body], { timeout: 3000 }, () => {});
+        return;
+      }
       try {
-        if (Notification.isSupported()) new Notification({ title: 'SankoQuest respawn timer', body: 'Check ' + name }).show();
+        if (Notification.isSupported()) new Notification({ title, body }).show();
       } catch (error) { console.warn('Unable to show a desktop respawn notification:', error.message); }
     }, dueAt - now));
     return true;
