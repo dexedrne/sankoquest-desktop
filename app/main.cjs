@@ -231,8 +231,9 @@ async function launch() {
     const newest = newestCompatibleRelease(await response.json(), process.platform, process.arch);
     if (!newest) throw new Error('No compatible release found');
     const current = 'v' + app.getVersion();
-    availableUpdate = compareTags(newest.tag, current) > 0 ? newest.tag : null;
-    return { current, available: availableUpdate, notes: availableUpdate ? newest.notes : '' };
+    const newer = compareTags(newest.tag, current);
+    availableUpdate = newer > 0 ? newest.tag : null;
+    return { current, available: availableUpdate, notes: newer >= 0 ? newest.notes : '' };
   });
   internal('desktop:open-update', () => availableUpdate ? shell.openExternal(releasePage + availableUpdate) : false);
   const backupFilter = [{ name: 'SankoQuest backup', extensions: ['json'] }];

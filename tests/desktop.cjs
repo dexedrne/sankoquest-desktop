@@ -343,15 +343,17 @@ async function run({ win, game, live }) {
     await command("document.querySelector('#open-update').click()");
     for (let i = 0; i < 20 && !opened.length; i++) await new Promise(resolve => setTimeout(resolve, 50));
     assert.deepEqual(opened, ['https://github.com/dexedrne/sankoquest-desktop/releases/tag/' + newest]);
-    reply = () => Response.json([release('v' + app.getVersion())]);
+    reply = () => Response.json([{ ...release('v' + app.getVersion()), body: 'Installed release notes.' }]);
     await check();
     await wait("document.querySelector('#update-status').textContent.includes('up to date')");
     assert.equal(await command("document.querySelector('#open-update').hidden"), true);
-    assert.equal(await command("document.querySelector('#update-notes').hidden"), true);
+    assert.equal(await command("document.querySelector('#update-notes').hidden"), false);
+    assert.equal(await command("document.querySelector('#update-notes-text').textContent"), 'Installed release notes.');
     reply = () => new Response(null, { status: 503 });
     await check();
     await wait("document.querySelector('#update-status').textContent.includes('Could not check')");
     assert.equal(await command("document.querySelector('#check-update').disabled"), false);
+    assert.equal(await command("document.querySelector('#update-notes').hidden"), true);
   } finally {
     net.fetch = fetch;
     shell.openExternal = openExternal;
