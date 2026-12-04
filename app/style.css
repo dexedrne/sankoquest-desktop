@@ -45,6 +45,7 @@ footer p {font-size:12px;}
 #collapse {position:relative; min-width:34px; font-size:20px;}
 #collapse[data-respawn-due] {border-color:#f4d59b;}
 #collapse[data-respawn-due]::after {content:'•'; position:absolute; right:3px; top:1px; font:12px/1 system-ui; color:#f4d59b;}
+#respawn-alert-status {max-height:72px; overflow:auto; overflow-wrap:anywhere;}
 #respawn-alert-status:empty {margin:0;}
 body.collapsed #respawn-alert-status {position:absolute; clip-path:inset(50%);}
 .sr-only {position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);}

@@ -50,30 +50,26 @@ function drawRows(id, rows) {
   }));
 }
 
+function spawnDeadlines() {
+  return state.spawnAlerts === true ? state.timers
+    .filter(timer => timer.startedAt != null && Number.isInteger(timer.estimate) && timer.estimate > 0)
+    .map(timer => ({ name: timer.name, dueAt: timer.startedAt + timer.estimate * 1000 })) : [];
+}
 function updateSpawnAlerts() {
   const now = Date.now();
-  const alerts = state.spawnAlerts === true ? state.timers
-    .filter(timer => timer.startedAt != null && Number.isInteger(timer.estimate) && timer.estimate > 0)
-    .map(timer => ({ name: timer.name, dueAt: timer.startedAt + timer.estimate * 1000 }))
-    .filter(({ dueAt }) => dueAt > now && dueAt <= now + LIMIT * 1000) : [];
-  desktop.spawnAlerts(alerts).catch(() => {});
+  desktop.spawnAlerts(spawnDeadlines().filter(({ dueAt }) => dueAt > now && dueAt <= now + LIMIT * 1000)).catch(() => {});
 }
 const respawnAlerts = $('respawn-alerts');
 respawnAlerts.checked = state.spawnAlerts === true;
 respawnAlerts.addEventListener('change', () => {
   state.spawnAlerts = respawnAlerts.checked;
   save();
-  if (!state.spawnAlerts) {
-    $('respawn-alert-status').textContent = '';
-    $('collapse').removeAttribute('data-respawn-due');
-  }
   updateSpawnAlerts();
+  tick();
 });
-desktop.onSpawnDue(name => {
-  if (!state.spawnAlerts) return;
-  $('respawn-alert-status').textContent = 'Check spawn · ' + name;
-  $('collapse').setAttribute('data-respawn-due', '');
-});
+desktop.onSpawnDue(tick);
+window.addEventListener('focus', tick);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
 
 function renderTimers() {
   $('timers').replaceChildren(...state.timers.map((timer, index) => {
@@ -159,6 +155,11 @@ function tick() {
     const timer = state.timers.find(item => item.id === output.dataset.timer);
     if (timer) output.textContent = timerStatus(timer, now);
   }
+  const due = spawnDeadlines().filter(({ dueAt }) => dueAt <= now).map(({ name }) => name);
+  const message = due.length ? (due.length === 1 ? 'Check spawn · ' : 'Check spawns · ') + due.join(', ') : '';
+  const status = $('respawn-alert-status');
+  if (status.textContent !== message) status.textContent = message;
+  $('collapse').toggleAttribute('data-respawn-due', due.length > 0);
 }
 $('add-timer').addEventListener('submit', event => {
   event.preventDefault();
@@ -414,8 +415,7 @@ for (const [id, restore] of [['export-backup', false], ['restore-backup', true]]
           state = restored;
           latest = null;
           counts = null;
-          for (const message of ['gear-status', 'supplies-status', 'respawn-alert-status']) $(message).textContent = '';
-          $('collapse').removeAttribute('data-respawn-due');
+          for (const message of ['gear-status', 'supplies-status']) $(message).textContent = '';
           renderTimers();
           renderGear();
           renderSupplies();

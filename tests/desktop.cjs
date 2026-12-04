@@ -148,6 +148,20 @@ async function run({ win, game, live }) {
   assert.equal(await command("document.querySelector('#collapse').hasAttribute('data-respawn-due')"), true);
   await command("document.querySelector('#collapse').click()");
   await wait("!document.body.classList.contains('collapsed')");
+  await command(`
+    const getRime = () => [...document.querySelectorAll('.timer')].find(card => card.querySelector('h3').textContent === 'Rime Colossus');
+    const rimeForm = getRime().querySelector('form');
+    rimeForm.elements.namedItem('interval').value = 1;
+    rimeForm.requestSubmit();
+    getRime().querySelector('.timer-actions button').click();
+  `);
+  win.hide();
+  await new Promise(resolve => setTimeout(resolve, 1150));
+  win.show();
+  await wait("document.querySelector('#respawn-alert-status').textContent.includes('Rime Colossus')");
+  assert.match(await command("document.querySelector('#respawn-alert-status').textContent"), /North Yeti/);
+  await command("getRime().querySelector('[aria-label=\"Cancel · Rime Colossus\"]').click()");
+  assert.equal(await command("document.querySelector('#respawn-alert-status').textContent"), 'Check spawn · North Yeti');
   await command("document.querySelector('#respawn-alerts').click()");
   assert.equal(await command("document.querySelector('#collapse').hasAttribute('data-respawn-due')"), false);
   await command(`
@@ -238,6 +252,7 @@ async function run({ win, game, live }) {
   assert.equal(await command("desktop.wiki('Fishing')"), true);
   assert.equal(new URL(wiki.webContents.getURL()).searchParams.get('search'), 'Fishing');
   wiki.close();
+  await command("document.querySelector('#respawn-alerts').click()");
   await command("document.querySelector('#collapse').click()");
   await wait("document.body.classList.contains('collapsed')");
   const reloaded = new Promise(resolve => page.once('did-finish-load', resolve));
@@ -245,9 +260,11 @@ async function run({ win, game, live }) {
   await reloaded;
   await wait("document.querySelector('#baseline').value === 'Cave'");
   await wait("document.body.classList.contains('collapsed')");
+  assert.equal(await command("document.querySelector('#respawn-alert-status').textContent"), 'Check spawn · North Yeti');
   assert.equal(game.getBounds().width, originalSize[0] - 64);
   await command("document.querySelector('#collapse').click()");
   await wait("!document.body.classList.contains('collapsed')");
+  await command("document.querySelector('#respawn-alerts').click()");
   assert.equal(await command("document.querySelector('[data-tab=supplies]').getAttribute('aria-pressed')"), 'true');
   assert.equal(await command("document.querySelector('#supplies').hidden"), false);
   assert.equal(await command("document.querySelector('.timer button').textContent"), 'Mark back');
