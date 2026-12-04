@@ -41,6 +41,7 @@ async function run({ win, game, live }) {
     }
     assert.ok(info.text > 0, JSON.stringify(info));
     console.log('Live game rendered in Electron:', info.title);
+    await verifyWalletQr(game.webContents);
     return;
   }
   const wait = async (js) => {
@@ -295,6 +296,32 @@ async function run({ win, game, live }) {
   assert.equal(await game.webContents.executeJavaScript("Boolean(document.querySelector('#fixture'))"), true);
   assert.equal(await command("document.querySelector('#baseline').value"), 'Cave');
   console.log('Electron fixture passed: single instance, sandbox, shortcuts, timers, gear, supplies, reload, wiki, persistence, backups, updates and game recovery.');
+}
+
+async function verifyWalletQr(contents) {
+  const waitFor = async (expression, failure) => {
+    for (let tries = 0; tries < 80; tries++) {
+      if (await contents.executeJavaScript(expression)) return;
+      await new Promise(resolve => setTimeout(resolve, 250));
+    }
+    assert.fail(failure);
+  };
+  for (const label of ['Log In', 'Continue with a wallet', 'MetaMask']) {
+    await waitFor(`(() => {
+      const button = [...document.querySelectorAll('button')].find(item =>
+        !item.disabled && item.innerText.trim() === ${JSON.stringify(label)});
+      if (!button) return false;
+      button.click();
+      return true;
+    })()`, 'Could not find the wallet sign-in button: ' + label);
+  }
+  await waitFor(`(() => {
+    const dialog = [...document.querySelectorAll('[role=dialog]')].find(item =>
+      item.innerText.includes('Scan code to connect to MetaMask'));
+    return dialog && [...dialog.querySelectorAll('svg')].some(image =>
+      image.clientWidth >= 100 && image.querySelector('path')?.getAttribute('d')?.length >= 1000);
+  })()`, 'MetaMask WalletConnect QR code did not render');
+  console.log('MetaMask WalletConnect QR rendered in Electron.');
 }
 
 module.exports = { fixture, run };

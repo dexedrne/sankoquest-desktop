@@ -38,3 +38,5 @@ To connect a mobile wallet, choose **Log In**, **Continue with a wallet**, and y
 ## Develop
 
 Run `npm ci`, then `npm start`. Run `npm test` for model checks and `npm run test:desktop` for the fixture-driven Electron smoke test. Use a disposable app data directory for the desktop test. On Linux, run Electron through a display server such as Xvfb. To package the app, run `npm run package:win`, `npm run package:linux`, or `npm run package:mac`. The packaging scripts write to `dist/`.
+
+To check WalletConnect against the live game, run `npm run test:wallet -- --user-data-dir=<disposable-directory>` with a fresh app data directory. The check opens the MetaMask QR screen and verifies that the code renders.
