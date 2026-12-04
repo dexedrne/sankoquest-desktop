@@ -27,7 +27,11 @@ function newestCompatibleRelease(releases, platform, arch) {
         !Array.isArray(release.assets)) continue;
     const filename = 'SankoQuest-Desktop-' + tag.slice(1) + '-' + target;
     if (release.assets.some(asset => asset?.name === filename && asset.state === 'uploaded') &&
-        (latest === null || compareTags(tag, latest) > 0)) latest = tag;
+        (latest === null || compareTags(tag, latest.tag) > 0)) {
+      const body = typeof release.body === 'string' ? release.body.trim() : '';
+      const notes = body.length > 1600 ? body.slice(0, 1600).trimEnd() + '…' : body;
+      latest = { tag, notes };
+    }
   }
   return latest;
 }

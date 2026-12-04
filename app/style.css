@@ -42,6 +42,8 @@ footer form {flex-basis:100%; margin:0 0 4px;}
 footer p {font-size:12px;}
 #backup-status,#update-status {flex-basis:100%; margin:0;}
 #backup-status:empty,#update-status:empty {display:none;}
+#update-notes {flex-basis:100%;}
+#update-notes-text {white-space:pre-wrap; overflow-wrap:anywhere;}
 #collapse {position:relative; min-width:34px; font-size:20px;}
 #collapse[data-respawn-due] {border-color:#f4d59b;}
 #collapse[data-respawn-due]::after {content:'•'; position:absolute; right:3px; top:1px; font:12px/1 system-ui; color:#f4d59b;}

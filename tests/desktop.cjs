@@ -323,7 +323,7 @@ async function run({ win, game, live }) {
   });
   let reply = () => Response.json([
     release('v' + (major + 9) + '.0.0'),
-    release(newest),
+    { ...release(newest), body: 'New cave timer options.\n<em>Plain text</em>' },
     release('v' + (major + 11) + '.0.0', true),
     release('v' + (major + 12) + '.0.0', false, 'wrong-platform.zip'),
   ]);
@@ -335,6 +335,11 @@ async function run({ win, game, live }) {
     const check = () => command("document.querySelector('#check-update').click()");
     await check();
     await wait(`document.querySelector('#update-status').textContent.includes('${newest}')`);
+    assert.equal(await command("document.querySelector('#update-notes').hidden"), false);
+    await command("document.querySelector('#update-notes summary').click()");
+    assert.equal(await command("document.querySelector('#update-notes').open"), true);
+    assert.equal(await command("document.querySelector('#update-notes-text').textContent"), 'New cave timer options.\n<em>Plain text</em>');
+    assert.equal(await command("document.querySelector('#update-notes-text').children.length"), 0);
     await command("document.querySelector('#open-update').click()");
     for (let i = 0; i < 20 && !opened.length; i++) await new Promise(resolve => setTimeout(resolve, 50));
     assert.deepEqual(opened, ['https://github.com/dexedrne/sankoquest-desktop/releases/tag/' + newest]);
@@ -342,6 +347,7 @@ async function run({ win, game, live }) {
     await check();
     await wait("document.querySelector('#update-status').textContent.includes('up to date')");
     assert.equal(await command("document.querySelector('#open-update').hidden"), true);
+    assert.equal(await command("document.querySelector('#update-notes').hidden"), true);
     reply = () => new Response(null, { status: 503 });
     await check();
     await wait("document.querySelector('#update-status').textContent.includes('Could not check')");

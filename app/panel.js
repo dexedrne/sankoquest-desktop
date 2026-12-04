@@ -380,13 +380,19 @@ for (const id of ['open-browser', 'recovery-browser']) $(id).addEventListener('c
 $('check-update').addEventListener('click', async () => {
   const check = $('check-update');
   const status = $('update-status');
+  const releaseNotes = $('update-notes');
   check.disabled = true;
   $('open-update').hidden = true;
+  releaseNotes.hidden = true;
+  releaseNotes.open = false;
+  $('update-notes-text').textContent = '';
   status.textContent = 'Checking for updates…';
   try {
-    const { current, available } = await desktop.checkUpdate();
+    const { current, available, notes } = await desktop.checkUpdate();
     status.textContent = available ? 'Update available · ' + available + ' (installed ' + current + ')' : current + ' is up to date.';
     $('open-update').hidden = !available;
+    $('update-notes-text').textContent = notes;
+    releaseNotes.hidden = !notes;
   } catch {
     status.textContent = 'Could not check for updates. Try again.';
   } finally {
