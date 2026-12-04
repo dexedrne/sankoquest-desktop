@@ -6,9 +6,33 @@ function isVisible(element) {
   return element?.getClientRects().length && getComputedStyle(element).visibility !== 'hidden';
 }
 
-function readInventory(names) {
-  const slots = [...document.querySelectorAll('[data-inventory-slot]')].filter(isVisible);
-  if (!slots.length || slots.length > 64) return null;
+function gameDialogOpen() {
+  return [...document.querySelectorAll('[role="dialog"]')].some(isVisible);
+}
+
+function openGameTab(title) {
+  const tab = document.querySelector('[role="group"][aria-label="Game tabs"] button[title="' + CSS.escape(title) + '"]');
+  if (!isVisible(tab) || tab.disabled) return false;
+  if (!tab.querySelector('img[src$="/tab_stone_middle_selected.png"]')) tab.click();
+  return true;
+}
+
+async function waitFor(find) {
+  for (let attempt = 0; attempt < 14; attempt++) {
+    const match = find();
+    if (match) return match;
+    await new Promise(resolve => setTimeout(resolve, 50));
+  }
+}
+
+async function readInventory(names) {
+  const getSlots = () => {
+    const visible = [...document.querySelectorAll('.hud-inventory [data-inventory-slot]')].filter(isVisible);
+    return visible.length ? visible : null;
+  };
+  let slots = getSlots();
+  if (!slots && !gameDialogOpen() && openGameTab('Inventory')) slots = await waitFor(getSlots);
+  if (!slots || slots.length > 64) return null;
 
   const items = new Map(names.map(name => [name.toLowerCase(), { count: 0, minimum: false }]));
   for (const slot of slots) {
@@ -40,25 +64,15 @@ async function readEquipment(groups, bonusNames) {
   const getStats = () => [...document.querySelectorAll('[role="dialog"][aria-label="Equipment stats"]')].find(isVisible);
   const getInfoButton = () => [...document.querySelectorAll('.hud-inventory button')]
     .find(button => button.textContent.trim() === 'i' && !button.disabled && isVisible(button));
-  const waitFor = async find => {
-    for (let attempt = 0; attempt < 14; attempt++) {
-      const match = find();
-      if (match) return match;
-      await new Promise(resolve => setTimeout(resolve, 50));
-    }
-  };
   let dialog = getStats();
   if (!dialog) {
-    const otherDialogOpen = () => [...document.querySelectorAll('[role="dialog"]')].some(isVisible);
-    if (otherDialogOpen()) return null;
+    if (gameDialogOpen()) return null;
     let info = getInfoButton();
     if (!info) {
-      const tab = document.querySelector('[role="group"][aria-label="Game tabs"] button[title="Equipment"]');
-      if (!isVisible(tab) || tab.disabled) return null;
-      tab.click();
+      if (!openGameTab('Equipment')) return null;
       info = await waitFor(getInfoButton);
     }
-    if (!info || otherDialogOpen()) return null;
+    if (!info || gameDialogOpen()) return null;
     info.click();
     dialog = await waitFor(getStats);
     if (!dialog) return null;
@@ -98,7 +112,11 @@ const inventoryScript = names => script(readInventory, [names]);
 
 function script(reader, args) {
   return `(() => { if (location.origin !== ${JSON.stringify(gameOrigin)}) return null;
-    const isVisible = ${isVisible}; return (${reader})(...${JSON.stringify(args)});
+    ${isVisible}
+    ${gameDialogOpen}
+    ${openGameTab}
+    ${waitFor}
+    return (${reader})(...${JSON.stringify(args)});
   })()`;
 }
 

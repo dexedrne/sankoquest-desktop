@@ -279,7 +279,7 @@ $('read-supplies').addEventListener('click', async () => {
   try { counts = await desktop.supplies(names); } catch { counts = null; }
   readingSupplies = false;
   $('supplies-status').textContent = counts ? 'Read inventory at ' + new Date().toLocaleTimeString() + '.' :
-    'Open Inventory in the game and finish any item drag, then try again.';
+    'Close any game dialog and finish moving items, then try again.';
   renderSupplies();
 });
 $('copy-restock').addEventListener('click', async () => {

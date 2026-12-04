@@ -24,11 +24,12 @@ function fixture(gameSession) {
     '<button type="button" class="bg-cover cursor-pointer"><img alt="Item 9001"></button>' +
     '<button type="button" class="bg-cover cursor-default"></button></div>';
   gameSession.protocol.handle('https', request => new URL(request.url).origin === gameOrigin
-    ? new Response('<!doctype html><main id="fixture"><div data-inventory-slot><img alt="Bronze Arrow"><span>2K</span></div>' +
-       '<div class="hud-inventory">' +
+    ? new Response('<!doctype html><main id="fixture"><div data-inventory-slot><img alt="Bronze Arrow"><span>9K</span></div>' +
+       '<div class="hud-inventory"><div id="inventory-fixture" hidden><div data-inventory-slot><img alt="Bronze Arrow"><span>2K</span></div></div>' +
        '<button id="equipment-info" hidden onclick="setTimeout(() => document.querySelector(\'#stats-fixture\').hidden = false, 30)">i</button>' +
        '<div role="group" aria-label="Game tabs"><button title="Equipment" ' +
-       'onclick="setTimeout(() => document.querySelector(\'#equipment-info\').hidden = false, 30)">Equipment</button></div></div>' +
+       'onclick="setTimeout(() => document.querySelector(\'#equipment-info\').hidden = false, 30)">Equipment</button>' +
+       '<button title="Inventory" onclick="setTimeout(() => document.querySelector(\'#inventory-fixture\').hidden = false, 30)">Inventory</button></div></div>' +
        '<section role="dialog" aria-label="Equipment stats" id="stats-fixture" hidden>' + equipmentSlots + '<div>' + markup + '</div></section>' +
        '<section role="dialog" aria-label="Bank" id="bank-fixture" hidden>Bank</section></main>',
       { headers: { 'Content-Type': 'text/html' } })
@@ -169,8 +170,15 @@ async function run({ win, game, live }) {
   await command("document.querySelector('#read-gear').click()");
   await wait("document.querySelector('#equipped-items-list').textContent === 'Item names are unavailable.'");
   assert.deepEqual(await command(`Array.from(${slashStats}, cell => cell.textContent)`), ['Slash attack', '+8', '+8', '0']);
+  await game.webContents.executeJavaScript("document.querySelector('#stats-fixture').hidden = true; document.querySelector('#bank-fixture').hidden = false");
   await command("document.querySelector('[data-tab=supplies]').click(); const supplyForm = document.querySelector('#add-supply'); supplyForm.elements.namedItem('item').value = 'Bronze Arrow'; supplyForm.elements.namedItem('target').value = 2500; supplyForm.requestSubmit(); document.querySelector('#read-supplies').click()");
+  await wait("!document.querySelector('#read-supplies').disabled");
+  assert.equal(await game.webContents.executeJavaScript("document.querySelector('#inventory-fixture').hidden"), true);
+  assert.equal(await command("document.querySelector('#supply-rows tr').cells[2].textContent"), '—');
+  await game.webContents.executeJavaScript("document.querySelector('#bank-fixture').hidden = true");
+  await command("document.querySelector('#read-supplies').click()");
   await wait("document.querySelector('#supply-rows').textContent.includes('Up to 500')");
+  assert.equal(await game.webContents.executeJavaScript("document.querySelector('#inventory-fixture').hidden"), false);
   await command("document.querySelector('#copy-restock').click()");
   await wait("document.querySelector('#supplies-status').textContent === 'Restock list copied.'");
   assert.equal(await clipboard.readText(), 'Up to 500 × Bronze Arrow');

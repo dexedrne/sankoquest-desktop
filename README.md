@@ -22,7 +22,7 @@ Windows SmartScreen and macOS Gatekeeper may flag these previews. The Windows ex
 
 - **Caves** keeps manual timers for the Oasis snail and Frost Cave enemies. Use **Edit timer** to rename a spawn or set a known interval while it is idle. Leave the interval blank to start in measuring mode. Each observed return updates the estimate from up to five measurements. Turn on desktop respawn alerts to get an in-app indicator when a countdown ends while the app is running. Linux system notifications use `notify-send` when available.
 - **Gear** opens Equipment Stats when you choose **Read equipment**. Expand **Equipped items** to see the names of your current gear, and compare your bonuses against up to five named snapshots.
-- **Supplies** reads the open inventory, compares it to up to eight stock targets, and copies a restock list. Abbreviated stacks such as `2K` display a minimum count and an upper bound for the shortfall.
+- **Supplies** opens your bag when you choose **Read inventory**, compares it to up to eight stock targets, and copies a restock list. Abbreviated stacks such as `2K` display a minimum count and an upper bound for the shortfall.
 - **Wiki** opens the community SankoQuest Wiki in a separate window while the game stays open. Search for items, monsters, and guides from the sidebar.
 
 Press **Ctrl+Shift+B** to toggle the sidebar and **Ctrl+K** to focus Wiki search. Use **Command** instead of Ctrl on Mac. Both shortcuts work while you're focused on the game.
