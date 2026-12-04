@@ -24,6 +24,8 @@ Windows SmartScreen and macOS Gatekeeper may flag these previews. The Windows ex
 
 Press **Ctrl+Shift+B** to toggle the sidebar and **Ctrl+K** to focus Wiki search. Use **Command** instead of Ctrl on Mac. Both shortcuts work while you're focused on the game.
 
+Use **Save backup** to export a local JSON file with your timers, gear baselines, and stock goals. **Restore backup** can replace those entries on another computer after you confirm. Restored timers begin idle. The backup contains no wallet or account session data.
+
 Plugin data stays in the local desktop app. The live game handles sign-in in a separate sandboxed browser view. The desktop browser does not inherit extensions or sign-in sessions from your regular browser. Sign-in compatibility can vary by provider.
 
 To connect a mobile wallet, choose **Log In**, **Continue with a wallet**, and your wallet. Scan the QR code from your wallet app when prompted.

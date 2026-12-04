@@ -1,7 +1,10 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const { BrowserWindow, clipboard, session } = require('electron');
+const { mkdtemp, readFile, rm, writeFile } = require('node:fs/promises');
+const { tmpdir } = require('node:os');
+const { join } = require('node:path');
+const { BrowserWindow, clipboard, dialog, session } = require('electron');
 const { gameOrigin } = require('../app/readers.cjs');
 
 function fixture(gameSession) {
@@ -169,7 +172,49 @@ async function run({ win, game, live }) {
   assert.equal(await command("document.querySelector('.timer button').textContent"), 'Mark back');
   assert.equal(await command("[...document.querySelectorAll('.timer h3')].some(heading => heading.textContent === 'North Yeti')"), true);
   assert.match(await command("document.querySelector('#supply-rows').textContent"), /Bronze Arrow/);
-  console.log('Electron fixture passed: sandbox, sidebar sizing, timers, gear, supplies, reload, wiki and persistence.');
+  const directory = await mkdtemp(join(tmpdir(), 'sanko-backup-test-'));
+  const file = join(directory, 'backup.json');
+  const { showSaveDialog, showOpenDialog, showMessageBox } = dialog;
+  try {
+    let confirmation = 0;
+    dialog.showSaveDialog = async () => ({ canceled: false, filePath: file });
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [file] });
+    dialog.showMessageBox = async () => ({ response: confirmation });
+    await command("document.querySelector('#export-backup').click()");
+    await wait("document.querySelector('#backup-status').textContent === 'Backup saved.'");
+    const backup = JSON.parse(await readFile(file, 'utf8'));
+    assert.equal(backup.version, 1);
+    assert.equal(backup.data.baselines[0].name, 'Cave');
+    assert.deepEqual(backup.data.targets, [{ name: 'Bronze Arrow', target: 2500 }]);
+    assert.ok(backup.data.timers.every(timer => timer.startedAt === null));
+    assert.deepEqual(Object.keys(backup.data).sort(), ['baselines', 'selected', 'targets', 'timers']);
+    assert.equal(await command("document.querySelector('.timer button').textContent"), 'Mark back');
+
+    const restore = () => command("document.querySelector('#restore-backup').click()");
+    await writeFile(file, JSON.stringify({ ...backup, version: 99 }));
+    await restore();
+    await wait("document.querySelector('#backup-status').textContent.includes('valid SankoQuest backup')");
+    assert.equal(await command("document.querySelector('#baseline').value"), 'Cave');
+
+    backup.data.timers[0].name = 'Imported snail';
+    await writeFile(file, JSON.stringify(backup));
+    await restore();
+    await wait("document.querySelector('#backup-status').textContent === 'Restore canceled.'");
+    assert.doesNotMatch(await command("document.querySelector('.timer h3').textContent"), /Imported/);
+    confirmation = 1;
+    await restore();
+    await wait("document.querySelector('#backup-status').textContent === 'Backup restored.'");
+    assert.equal(await command("document.querySelector('.timer h3').textContent"), 'Imported snail');
+    assert.equal(await command("document.querySelector('.timer button').textContent"), 'Mark down');
+    assert.equal(await command("document.querySelector('#baseline').value"), 'Cave');
+    assert.equal(await command("JSON.parse(localStorage.getItem('sankoquest-desktop-v1')).activeTab"), 'supplies');
+    assert.equal(await command("JSON.parse(localStorage.getItem('sankoquest-desktop-v1')).timers[0].name"), 'Imported snail');
+    assert.match(await command("document.querySelector('#supply-rows').textContent"), /Bronze Arrow/);
+  } finally {
+    Object.assign(dialog, { showSaveDialog, showOpenDialog, showMessageBox });
+    await rm(directory, { recursive: true, force: true });
+  }
+  console.log('Electron fixture passed: sandbox, sidebar sizing, timers, gear, supplies, reload, wiki, persistence and backups.');
 }
 
 module.exports = { fixture, run };

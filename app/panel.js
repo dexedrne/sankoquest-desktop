@@ -13,7 +13,7 @@ function initialState() {
 let state;
 try { state = JSON.parse(localStorage.getItem(storageKey)) ?? initialState(); } catch { state = initialState(); }
 let latest = null, counts = null;
-let readingGear = false, readingSupplies = false, reloadingGame = false;
+let readingGear = false, readingSupplies = false, reloadingGame = false, backupBusy = false;
 
 function save() {
   try {
@@ -161,9 +161,11 @@ $('add-timer').addEventListener('submit', event => {
 });
 
 function updateReadButtons() {
-  $('read-gear').disabled = readingGear || reloadingGame;
-  $('read-supplies').disabled = readingSupplies || reloadingGame || !state.targets.length;
-  $('reload-game').disabled = readingGear || readingSupplies || reloadingGame;
+  $('read-gear').disabled = backupBusy || readingGear || reloadingGame;
+  $('read-supplies').disabled = backupBusy || readingSupplies || reloadingGame || !state.targets.length;
+  $('reload-game').disabled = backupBusy || readingGear || readingSupplies || reloadingGame;
+  $('export-backup').disabled = backupBusy;
+  $('restore-backup').disabled = $('reload-game').disabled;
 }
 
 function renderGear() {
@@ -346,6 +348,43 @@ $('reload-game').addEventListener('click', async () => {
   updateReadButtons();
 });
 $('open-browser').addEventListener('click', () => desktop.browser());
+for (const [id, restore] of [['export-backup', false], ['restore-backup', true]]) {
+  $(id).addEventListener('click', async () => {
+    const status = $('backup-status');
+    status.textContent = '';
+    backupBusy = true;
+    updateReadButtons();
+    try {
+      if (!restore) {
+        const { timers, baselines, targets, selected } = state;
+        status.textContent = await desktop.exportBackup({ timers, baselines, targets, selected }) ?
+          'Backup saved.' : 'Backup canceled.';
+      } else {
+        const result = await desktop.restoreBackup();
+        if (result.status === 'restored') {
+          const restored = { ...state, ...result.data };
+          localStorage.setItem(storageKey, JSON.stringify(restored));
+          state = restored;
+          latest = null;
+          counts = null;
+          for (const message of ['gear-status', 'supplies-status', 'respawn-alert-status']) $(message).textContent = '';
+          $('collapse').removeAttribute('data-respawn-due');
+          renderTimers();
+          renderGear();
+          renderSupplies();
+          status.textContent = 'Backup restored.';
+        } else {
+          status.textContent = result.status === 'invalid' ? 'Choose a valid SankoQuest backup file.' : 'Restore canceled.';
+        }
+      }
+    } catch {
+      status.textContent = restore ? 'Could not restore the backup.' : 'Could not save the backup.';
+    } finally {
+      backupBusy = false;
+      updateReadButtons();
+    }
+  });
+}
 async function openWiki(query) {
   const search = $('search-wiki').querySelector('button');
   search.disabled = true;

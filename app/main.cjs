@@ -1,11 +1,12 @@
 'use strict';
 
-const { app, BrowserWindow, Notification, WebContentsView, clipboard, ipcMain, net, protocol, session, shell } = require('electron');
+const { app, BrowserWindow, Notification, WebContentsView, clipboard, dialog, ipcMain, net, protocol, session, shell } = require('electron');
 const { execFile } = require('node:child_process');
 const { join } = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { gameOrigin, equipmentScript, inventoryScript, validEquipment } = require('./readers.cjs');
 const { LIMIT } = require('./model.js');
+const { backupData, readBackup, writeBackup } = require('./backup.cjs');
 
 const panelURL = 'sanko-tools://app/index.html';
 const gameURL = gameOrigin + '/';
@@ -127,6 +128,32 @@ async function launch() {
   });
   internal('desktop:reload', () => game.webContents.loadURL(gameURL).then(() => true, () => false));
   internal('desktop:browser', () => shell.openExternal(gameURL));
+  const backupFilter = [{ name: 'SankoQuest backup', extensions: ['json'] }];
+  internal('desktop:export-backup', async value => {
+    const data = backupData(value);
+    if (!data) throw new Error('Invalid plugin data');
+    const { canceled, filePath } = await dialog.showSaveDialog(win, {
+      title: 'Save SankoQuest backup', defaultPath: 'sankoquest-desktop-backup.json', filters: backupFilter,
+    });
+    if (canceled || !filePath) return false;
+    await writeBackup(filePath, data);
+    return true;
+  });
+  internal('desktop:restore-backup', async () => {
+    const { canceled, filePaths } = await dialog.showOpenDialog(win, {
+      title: 'Open SankoQuest backup', properties: ['openFile'], filters: backupFilter,
+    });
+    if (canceled || !filePaths[0]) return { status: 'canceled' };
+    const data = await readBackup(filePaths[0]);
+    if (!data) return { status: 'invalid' };
+    const { response } = await dialog.showMessageBox(win, {
+      type: 'warning', title: 'Restore SankoQuest backup', message: 'Replace your saved plugin data?',
+      detail: 'This backup has ' + data.timers.length + ' timer(s), ' + data.baselines.length + ' gear baseline(s), and ' +
+        data.targets.length + ' stock goal(s). Current saved entries will be replaced and running timers will stop.',
+      buttons: ['Cancel', 'Replace saved data'], cancelId: 0, defaultId: 0,
+    });
+    return response === 1 ? { status: 'restored', data } : { status: 'canceled' };
+  });
   let wiki;
   internal('desktop:wiki', async (value = '') => {
     if (typeof value !== 'string' || value.length > 100 || /[\u0000-\u001f\u007f]/u.test(value)) return false;

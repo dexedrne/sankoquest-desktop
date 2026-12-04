@@ -18,4 +18,6 @@ contextBridge.exposeInMainWorld('desktop', {
   equipment: () => ipcRenderer.invoke('desktop:equipment'),
   supplies: names => ipcRenderer.invoke('desktop:supplies', names),
   copyRestock: items => ipcRenderer.invoke('desktop:copy-restock', items),
+  exportBackup: data => ipcRenderer.invoke('desktop:export-backup', data),
+  restoreBackup: () => ipcRenderer.invoke('desktop:restore-backup'),
 });
