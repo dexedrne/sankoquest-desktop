@@ -303,6 +303,7 @@ function showTab(tab) {
 for (const tab of tabs) {
   tab.addEventListener('click', () => {
     showTab(tab);
+    tab.closest('aside').scrollTop = 0;
     state.activeTab = tab.dataset.tab;
     save();
   });

@@ -79,7 +79,23 @@ async function run({ win, game, live }) {
     win.show();
   }
   assert.equal(await game.webContents.executeJavaScript("window.open('https://example.invalid/') === null"), true);
+  const originalSize = win.getContentSize();
+  win.setContentSize(1024, 520);
+  await wait("window.innerWidth === 1024");
+  const sidebarWidth = await command("document.querySelector('aside').getBoundingClientRect().width");
+  assert.equal(sidebarWidth, 324);
+  assert.equal(game.getBounds().width + sidebarWidth, 1024);
+  const navTop = await command("document.querySelector('nav').getBoundingClientRect().top");
+  await command("document.querySelector('aside').scrollTop = document.querySelector('aside').scrollHeight");
+  assert.ok(await command("document.querySelector('aside').scrollTop > 0"));
+  assert.equal(await command("document.querySelector('nav').getBoundingClientRect().top"), navTop);
+  await command("document.querySelector('[data-tab=gear]').click()");
+  assert.equal(await command("document.querySelector('aside').scrollTop"), 0);
+  await command("document.querySelector('[data-tab=caves]').click()");
+  win.setContentSize(...originalSize);
+  await wait(`window.innerWidth === ${originalSize[0]}`);
   const width = game.getBounds().width;
+  const expandedWidth = await command("document.querySelector('aside').getBoundingClientRect().width");
   const commandKey = process.platform === 'darwin' ? 'meta' : 'control';
   const shortcut = (contents, keyCode, modifiers) => {
     contents.focus();
@@ -89,7 +105,7 @@ async function run({ win, game, live }) {
   await game.webContents.executeJavaScript("window.sawSidebarShortcut = false; addEventListener('keydown', event => { if(event.key.toLowerCase() === 'b') window.sawSidebarShortcut = true })");
   shortcut(game.webContents, 'B', [commandKey, 'shift']);
   await wait("document.body.classList.contains('collapsed')");
-  assert.equal(game.getBounds().width, width + 316);
+  assert.equal(game.getBounds().width, width + expandedWidth - 64);
   assert.equal(await game.webContents.executeJavaScript('window.sawSidebarShortcut'), false);
   shortcut(game.webContents, 'K', [commandKey]);
   await wait("!document.body.classList.contains('collapsed')");
@@ -215,7 +231,7 @@ async function run({ win, game, live }) {
   await reloaded;
   await wait("document.querySelector('#baseline').value === 'Cave'");
   await wait("document.body.classList.contains('collapsed')");
-  assert.equal(game.getBounds().width, width + 316);
+  assert.equal(game.getBounds().width, originalSize[0] - 64);
   await command("document.querySelector('#collapse').click()");
   await wait("!document.body.classList.contains('collapsed')");
   assert.equal(await command("document.querySelector('[data-tab=supplies]').getAttribute('aria-pressed')"), 'true');

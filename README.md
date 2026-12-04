@@ -27,6 +27,8 @@ Windows SmartScreen and macOS Gatekeeper may flag these previews. The Windows ex
 
 Press **Ctrl+Shift+B** to toggle the sidebar and **Ctrl+K** to focus Wiki search. Use **Command** instead of Ctrl on Mac. Both shortcuts work while you're focused on the game.
 
+The sidebar narrows on smaller windows to give the game more room. The plugin tabs and collapse button stay visible while you scroll.
+
 Opening the app again brings your existing game window forward.
 
 Use **Save backup** to export a local JSON file with your timers, gear baselines, and stock goals. **Restore backup** can replace those entries on another computer after you confirm. Restored timers begin idle. The backup contains no wallet or account session data.

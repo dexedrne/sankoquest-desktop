@@ -18,14 +18,16 @@
   </div>
 </main>
 <aside aria-label="SankoQuest plugins">
-  <header><h1>SankoQuest Desktop</h1><button id="collapse" aria-label="Collapse sidebar" aria-expanded="true" aria-describedby="respawn-alert-status">›</button></header>
-  <p id="respawn-alert-status" role="status"></p>
-  <div id="sidebar">
+  <div class="sidebar-top">
+    <header><h1>SankoQuest Desktop</h1><button id="collapse" aria-label="Collapse sidebar" aria-expanded="true" aria-describedby="respawn-alert-status">›</button></header>
+    <p id="respawn-alert-status" role="status"></p>
     <nav aria-label="Plugins">
       <button data-tab="caves" aria-pressed="true">Caves</button>
       <button data-tab="gear" aria-pressed="false">Gear</button>
       <button data-tab="supplies" aria-pressed="false">Supplies</button>
     </nav>
+  </div>
+  <div id="sidebar">
     <section id="caves">
       <h2>Cave respawns</h2>
       <p class="help">Set an interval to start counting down on the first mark. Mark the same enemy back to update the estimate from up to five readings.</p>

@@ -137,7 +137,7 @@ async function launch() {
   let collapsed = false;
   const resize = () => {
     const [width, height] = win.getContentSize();
-    const sidebarWidth = collapsed ? 64 : 380;
+    const sidebarWidth = collapsed ? 64 : Math.max(300, Math.min(380, width - 700));
     game.setBounds({ x: 0, y: 0, width: width - sidebarWidth, height });
   };
   win.on('resize', resize);
