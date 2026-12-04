@@ -55,11 +55,12 @@ async function run({ win, game, live }) {
     await verifyWalletQr(game.webContents);
     return;
   }
-  const wait = async (js) => {
-    for (let tries = 0; tries < 40; tries++) {
+  const wait = async (js, timeout = 2000) => {
+    const deadline = Date.now() + timeout;
+    do {
       if (await command(js)) return;
       await new Promise(resolve => setTimeout(resolve, 50));
-    }
+    } while (Date.now() < deadline);
     throw new Error('Expected UI condition: ' + js);
   };
   win.hide();
@@ -327,6 +328,27 @@ async function run({ win, game, live }) {
   assert.equal(game.getVisible(), true);
   assert.equal(await game.webContents.executeJavaScript("Boolean(document.querySelector('#fixture'))"), true);
   assert.equal(await command("document.querySelector('#baseline').value"), 'Cave');
+  const freezeGame = duration => game.webContents.executeJavaScript(`
+    window.fixtureFreezeMarker = 'same page';
+    setTimeout(() => {
+      const end = performance.now() + ${duration};
+      while (performance.now() < end) {}
+    }, 25);
+  `);
+  await freezeGame(9000);
+  await wait("!document.querySelector('#game-recovery').hidden", 12000);
+  await wait("document.querySelector('#game-recovery').hidden", 12000);
+  assert.equal(game.getVisible(), true);
+  assert.equal(await game.webContents.executeJavaScript('window.fixtureFreezeMarker'), 'same page');
+
+  await freezeGame(25000);
+  await wait("!document.querySelector('#game-recovery').hidden && !document.querySelector('#retry-game').disabled", 12000);
+  assert.equal(game.getVisible(), false);
+  await command("document.querySelector('#retry-game').click()");
+  await wait("document.querySelector('#game-recovery').hidden", 15000);
+  assert.equal(game.getVisible(), true);
+  assert.equal(await game.webContents.executeJavaScript("Boolean(document.querySelector('#fixture'))"), true);
+  assert.equal(await game.webContents.executeJavaScript('typeof window.fixtureFreezeMarker'), 'undefined');
   console.log('Electron fixture passed: single instance, sandbox, shortcuts, timers, gear, supplies, reload, wiki, persistence, backups, updates and game recovery.');
 }
 

@@ -2,6 +2,7 @@
 
 const { app, BrowserWindow, Notification, WebContentsView, clipboard, dialog, ipcMain, net, protocol, session, shell } = require('electron');
 const { execFile } = require('node:child_process');
+const { once } = require('node:events');
 const { join } = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { gameOrigin, equipmentScript, inventoryScript, validEquipment } = require('./readers.cjs');
@@ -69,24 +70,62 @@ async function launch() {
   guardGame(game.webContents);
   win.contentView.addChildView(game);
   let gameAvailable = true;
+  let gameFrozen = false;
+  let gameProbe;
   const publishGameState = () => {
-    if (!win.isDestroyed() && win.webContents.getURL() === panelURL) {
-      win.webContents.send('desktop:game-state', gameAvailable);
-    }
+    if (win.isDestroyed()) return;
+    const visible = gameAvailable && !gameFrozen;
+    game.setVisible(visible);
+    if (win.webContents.getURL() === panelURL) win.webContents.send('desktop:game-state', visible);
   };
   const setGameAvailable = available => {
     gameAvailable = available;
-    if (win.isDestroyed()) return;
-    game.setVisible(available);
     publishGameState();
   };
+  const clearGameProbe = () => {
+    clearTimeout(gameProbe);
+    gameProbe = undefined;
+  };
+  const gameWatch = setInterval(() => {
+    const contents = game.webContents;
+    if (gameProbe || !gameAvailable || !win.isVisible() || win.isMinimized() || contents.isLoadingMainFrame()) return;
+    const probe = setTimeout(() => {
+      gameFrozen = true;
+      publishGameState();
+    }, 4000);
+    gameProbe = probe;
+    contents.executeJavaScript('true').then(() => {
+      if (gameProbe !== probe) return;
+      clearGameProbe();
+      if (gameFrozen) {
+        gameFrozen = false;
+        publishGameState();
+      }
+    }, () => {
+      if (gameProbe === probe) clearGameProbe();
+    });
+  }, 3000);
   win.webContents.on('did-finish-load', publishGameState);
-  game.webContents.on('render-process-gone', () => setGameAvailable(false));
+  game.webContents.on('render-process-gone', () => {
+    clearGameProbe();
+    gameFrozen = false;
+    setGameAvailable(false);
+  });
   game.webContents.on('did-fail-load', (_event, code, _description, _url, isMainFrame) => {
-    if (isMainFrame && code !== -3) setGameAvailable(false);
+    if (isMainFrame && code !== -3) {
+      clearGameProbe();
+      gameFrozen = false;
+      setGameAvailable(false);
+    }
   });
   const loadGame = async () => {
+    clearGameProbe();
     try {
+      if (gameFrozen) {
+        const stopped = once(game.webContents, 'render-process-gone', { signal: AbortSignal.timeout(10000) });
+        game.webContents.forcefullyCrashRenderer();
+        await stopped;
+      }
       await game.webContents.loadURL(gameURL);
       setGameAvailable(true);
       return true;
@@ -128,7 +167,7 @@ async function launch() {
     if (typeof value !== 'boolean') return;
     collapsed = value;
     resize();
-    if (collapsed && gameAvailable && !game.webContents.isDestroyed()) game.webContents.focus();
+    if (collapsed && gameAvailable && !gameFrozen && !game.webContents.isDestroyed()) game.webContents.focus();
   });
   let spawnTimeouts = [];
   internal('desktop:spawn-alerts', alerts => {
@@ -262,7 +301,7 @@ async function launch() {
 
   async function read(source) {
     const contents = game.webContents;
-    if (origin(contents.getURL()) !== gameOrigin) return null;
+    if (!gameAvailable || gameFrozen || origin(contents.getURL()) !== gameOrigin) return null;
     let timeout;
     try {
       const result = await Promise.race([
@@ -279,6 +318,8 @@ async function launch() {
 
   win.on('closed', () => {
     mainWindow = null;
+    clearInterval(gameWatch);
+    clearGameProbe();
     spawnTimeouts.forEach(clearTimeout);
     if (!game.webContents.isDestroyed()) game.webContents.close();
   });
