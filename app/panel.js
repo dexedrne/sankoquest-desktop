@@ -90,6 +90,13 @@ function renderTimers() {
       save();
       renderTimers();
     }, mark + ' · ' + timer.name));
+    if (!active && timer.previousMeasurement) actions.append(button('Undo reading', () => {
+      const { samples, estimate } = timer.previousMeasurement;
+      Object.assign(timer, { samples, estimate, previousMeasurement: null });
+      save();
+      renderTimers();
+      $('timers').children[index]?.querySelector('.timer-actions button').focus();
+    }, 'Undo reading · ' + timer.name));
     if (active) actions.append(button('Cancel', () => {
       timer.startedAt = null;
       save();
@@ -129,7 +136,10 @@ function renderTimers() {
       const seconds = interval?.value ? interval.valueAsNumber : null;
       if (!name || name.length > 32 || (seconds != null && (!Number.isInteger(seconds) || seconds < 1 || seconds > LIMIT))) return;
       timer.name = name;
-      if (interval) timer.estimate = seconds;
+      if (interval && timer.estimate !== seconds) {
+        timer.estimate = seconds;
+        timer.previousMeasurement = null;
+      }
       save();
       renderTimers();
       $('timers').children[index]?.querySelector('summary').focus();

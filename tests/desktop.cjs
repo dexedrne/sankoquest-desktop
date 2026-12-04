@@ -157,6 +157,20 @@ async function run({ win, game, live }) {
     setFrost.requestSubmit();
   `);
   assert.equal(await command("getFrost().querySelector('output').textContent"), 'Estimate 1:15');
+  await command(`
+    const realNow = Date.now;
+    try {
+      Date.now = () => 1000000;
+      getFrost().querySelector('.timer-actions button').click();
+      Date.now = () => 1300000;
+      getFrost().querySelector('.timer-actions button').click();
+    } finally { Date.now = realNow; }
+  `);
+  assert.equal(await command("getFrost().querySelector('output').textContent"), 'Estimate 5:00');
+  await command("getFrost().querySelector('[aria-label=\"Undo reading · Frost Wight\"]').click()");
+  assert.equal(await command("getFrost().querySelector('output').textContent"), 'Estimate 1:15');
+  assert.deepEqual(await command("readTimers().find(timer => timer.name === 'Frost Wight').samples"), []);
+  assert.equal(await command("Boolean(getFrost().querySelector('[aria-label=\"Undo reading · Frost Wight\"]'))"), false);
   await command("const clearFrost = getFrost().querySelector('form'); clearFrost.querySelector('input[type=number]').value = ''; clearFrost.requestSubmit()");
   assert.equal(await command("getFrost().querySelector('output').textContent"), 'Ready to measure');
   await command("document.querySelector('[data-tab=gear]').click(); document.querySelector('#read-gear').click()");

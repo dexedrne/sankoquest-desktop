@@ -11,11 +11,12 @@ function median(samples) {
   return Math.round((sorted[Math.floor((sorted.length - 1) / 2)] + sorted[Math.floor(sorted.length / 2)]) / 2);
 }
 function switchTimer(timer, now) {
-  if (timer.startedAt == null) return { ...timer, startedAt: now };
+  if (timer.startedAt == null) return { ...timer, startedAt: now, previousMeasurement: null };
   const reading = Math.round((now - timer.startedAt) / 1000);
   if (reading < 1 || reading > LIMIT) return { ...timer, startedAt: null };
   const samples = [...timer.samples, reading].slice(-5);
-  return { ...timer, startedAt: null, samples, estimate: median(samples) };
+  const previousMeasurement = { samples: timer.samples, estimate: timer.estimate };
+  return { ...timer, startedAt: null, samples, estimate: median(samples), previousMeasurement };
 }
 function timerStatus(timer, now) {
   if (timer.startedAt == null) return timer.estimate ? 'Estimate ' + duration(timer.estimate) : 'Ready to measure';
