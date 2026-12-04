@@ -66,7 +66,7 @@ async function run({ win, game, live }) {
   await command("document.querySelector('#collapse').click()");
   await wait("!document.body.classList.contains('collapsed')");
   assert.equal(await command("document.querySelectorAll('.timer').length"), 5);
-  await command("const interval = document.querySelector('.timer form'); interval.querySelector('input').value = 120; interval.requestSubmit()");
+  await command("const interval = document.querySelector('.timer form'); interval.querySelector('input[type=number]').value = 120; interval.requestSubmit()");
   assert.equal(await command("document.querySelector('.timer output').textContent"), 'Estimate 2:00');
   await command("document.querySelector('.timer button').click()");
   assert.equal(await command("document.querySelector('.timer button').textContent"), 'Mark back');
@@ -82,14 +82,34 @@ async function run({ win, game, live }) {
   `);
   await new Promise(resolve => setTimeout(resolve, 1150));
   assert.equal(await command("document.querySelector('#respawn-alert-status').textContent"), '');
-  await command("getYeti().querySelector('.timer-actions button').click(); document.querySelector('#collapse').click()");
+  const renameKeptDeadline = await command(`
+    getYeti().querySelector('.timer-actions button').click();
+    const readTimers = () => JSON.parse(localStorage.getItem('sankoquest-desktop-v1')).timers;
+    const beforeRename = readTimers().find(timer => timer.name === 'Yeti');
+    const editTimer = getYeti().querySelector('form');
+    editTimer.elements.namedItem('name').value = 'North Yeti';
+    editTimer.requestSubmit();
+    const afterRename = readTimers().find(timer => timer.name === 'North Yeti');
+    document.querySelector('#collapse').click();
+    afterRename.startedAt === beforeRename.startedAt && afterRename.estimate === beforeRename.estimate;
+  `);
+  assert.equal(renameKeptDeadline, true);
   await wait("document.body.classList.contains('collapsed')");
-  await wait("document.querySelector('#respawn-alert-status').textContent.includes('Yeti')");
+  await wait("document.querySelector('#respawn-alert-status').textContent.includes('North Yeti')");
   assert.equal(await command("document.querySelector('#collapse').hasAttribute('data-respawn-due')"), true);
   await command("document.querySelector('#collapse').click()");
   await wait("!document.body.classList.contains('collapsed')");
   await command("document.querySelector('#respawn-alerts').click()");
   assert.equal(await command("document.querySelector('#collapse').hasAttribute('data-respawn-due')"), false);
+  await command(`
+    const getFrost = () => [...document.querySelectorAll('.timer')].find(card => card.querySelector('h3').textContent === 'Frost Wight');
+    const setFrost = getFrost().querySelector('form');
+    setFrost.querySelector('input[type=number]').value = 75;
+    setFrost.requestSubmit();
+  `);
+  assert.equal(await command("getFrost().querySelector('output').textContent"), 'Estimate 1:15');
+  await command("const clearFrost = getFrost().querySelector('form'); clearFrost.querySelector('input[type=number]').value = ''; clearFrost.requestSubmit()");
+  assert.equal(await command("getFrost().querySelector('output').textContent"), 'Ready to measure');
   await command("document.querySelector('[data-tab=gear]').click(); document.querySelector('#read-gear').click()");
   await wait("document.querySelector('#gear-rows').textContent.includes('+8')");
   await command("const gearForm = document.querySelector('#save-gear'); gearForm.elements.namedItem('name').value = 'Cave'; gearForm.requestSubmit()");
@@ -147,6 +167,7 @@ async function run({ win, game, live }) {
   assert.equal(await command("document.querySelector('[data-tab=supplies]').getAttribute('aria-pressed')"), 'true');
   assert.equal(await command("document.querySelector('#supplies').hidden"), false);
   assert.equal(await command("document.querySelector('.timer button').textContent"), 'Mark back');
+  assert.equal(await command("[...document.querySelectorAll('.timer h3')].some(heading => heading.textContent === 'North Yeti')"), true);
   assert.match(await command("document.querySelector('#supply-rows').textContent"), /Bronze Arrow/);
   console.log('Electron fixture passed: sandbox, sidebar sizing, timers, gear, supplies, reload, wiki and persistence.');
 }

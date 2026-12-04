@@ -76,7 +76,7 @@ desktop.onSpawnDue(name => {
 });
 
 function renderTimers() {
-  $('timers').replaceChildren(...state.timers.map(timer => {
+  $('timers').replaceChildren(...state.timers.map((timer, index) => {
     const card = node('article');
     card.className = 'timer';
     const output = node('output');
@@ -102,26 +102,40 @@ function renderTimers() {
     }, 'Remove · ' + timer.name));
     card.append(node('h3', timer.name), node('p'), actions);
     card.children[1].append(output);
+    const details = node('details');
+    const summary = node('summary', 'Edit timer');
+    summary.setAttribute('aria-label', 'Edit timer · ' + timer.name);
+    const form = node('form');
+    const nameLabel = node('label', 'Timer name');
+    const nameInput = node('input');
+    Object.assign(nameInput, { name: 'name', maxLength: 32, required: true, value: timer.name });
+    nameLabel.append(nameInput);
+    form.append(nameLabel);
     if (!active) {
-      const details = node('details');
-      const form = node('form');
       const label = node('label', 'Interval in seconds');
       const input = node('input');
-      Object.assign(input, { type: 'number', min: 1, max: LIMIT, required: true, value: timer.estimate ?? '' });
-      label.append(input);
-      form.append(label, node('button', 'Set interval'));
-      form.addEventListener('submit', event => {
-        event.preventDefault();
-        const seconds = input.valueAsNumber;
-        if (!Number.isInteger(seconds) || seconds < 1 || seconds > LIMIT) return;
-        timer.estimate = seconds;
-        save();
-        details.open = false;
-        tick();
+      Object.assign(input, {
+        name: 'interval', type: 'number', min: 1, max: LIMIT,
+        value: timer.estimate ?? '', placeholder: 'Learn from measurements',
       });
-      details.append(node('summary', 'Set interval'), form);
-      card.append(details);
+      label.append(input);
+      form.append(label);
     }
+    form.append(node('button', 'Save timer'));
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const name = nameInput.value.trim();
+      const interval = form.elements.namedItem('interval');
+      const seconds = interval?.value ? interval.valueAsNumber : null;
+      if (!name || name.length > 32 || (seconds != null && (!Number.isInteger(seconds) || seconds < 1 || seconds > LIMIT))) return;
+      timer.name = name;
+      if (interval) timer.estimate = seconds;
+      save();
+      renderTimers();
+      $('timers').children[index]?.querySelector('summary').focus();
+    });
+    details.append(summary, form);
+    card.append(details);
     if (timer.samples.length) card.append(node('small', 'Measured ' + timer.samples.map(duration).join(', ')));
     return card;
   }));
