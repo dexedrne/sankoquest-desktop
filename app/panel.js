@@ -164,6 +164,7 @@ function updateReadButtons() {
   $('read-gear').disabled = backupBusy || readingGear || reloadingGame;
   $('read-supplies').disabled = backupBusy || readingSupplies || reloadingGame || !state.targets.length;
   $('reload-game').disabled = backupBusy || readingGear || readingSupplies || reloadingGame;
+  $('retry-game').disabled = $('reload-game').disabled;
   $('export-backup').disabled = backupBusy;
   $('restore-backup').disabled = $('reload-game').disabled;
 }
@@ -332,8 +333,12 @@ desktop.onShortcut(async action => {
     wikiSearchInput.focus();
   }
 });
-$('reload-game').addEventListener('click', async () => {
+desktop.onGameState(available => {
+  $('game-recovery').hidden = available;
+});
+async function reloadGame() {
   reloadingGame = true;
+  $('retry-game').textContent = 'Retrying…';
   latest = null;
   counts = null;
   renderGear();
@@ -345,9 +350,11 @@ $('reload-game').addEventListener('click', async () => {
   try { loaded = await desktop.reload(); } catch {}
   $('app-status').textContent = loaded ? '' : 'The game could not be reached. Try again or open it in your browser.';
   reloadingGame = false;
+  $('retry-game').textContent = 'Retry game';
   updateReadButtons();
-});
-$('open-browser').addEventListener('click', () => desktop.browser());
+}
+for (const id of ['reload-game', 'retry-game']) $(id).addEventListener('click', reloadGame);
+for (const id of ['open-browser', 'recovery-browser']) $(id).addEventListener('click', () => desktop.browser());
 $('check-update').addEventListener('click', async () => {
   const check = $('check-update');
   const status = $('update-status');

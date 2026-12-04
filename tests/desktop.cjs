@@ -269,7 +269,32 @@ async function run({ win, game, live }) {
     net.fetch = fetch;
     shell.openExternal = openExternal;
   }
-  console.log('Electron fixture passed: single instance, sandbox, shortcuts, timers, gear, supplies, reload, wiki, persistence, backups and updates.');
+  const gameProtocol = game.webContents.session.protocol;
+  gameProtocol.unhandle('https');
+  gameProtocol.handle('https', () => Response.error());
+  await command("document.querySelector('#reload-game').click()");
+  await wait("!document.querySelector('#game-recovery').hidden && !document.querySelector('#retry-game').disabled");
+  assert.equal(game.getVisible(), false);
+  gameProtocol.unhandle('https');
+  fixture(game.webContents.session);
+  await command("document.querySelector('#retry-game').click()");
+  await wait("document.querySelector('#game-recovery').hidden");
+  assert.equal(game.getVisible(), true);
+
+  await command("document.querySelector('#collapse').click()");
+  await wait("document.body.classList.contains('collapsed')");
+  const crashed = once(game.webContents, 'render-process-gone', { signal: AbortSignal.timeout(15000) });
+  game.webContents.forcefullyCrashRenderer();
+  await crashed;
+  await wait("!document.querySelector('#game-recovery').hidden");
+  assert.equal(game.getVisible(), false);
+  assert.equal(await command("document.querySelector('#sidebar').hidden"), true);
+  await command("document.querySelector('#retry-game').click()");
+  await wait("document.querySelector('#game-recovery').hidden");
+  assert.equal(game.getVisible(), true);
+  assert.equal(await game.webContents.executeJavaScript("Boolean(document.querySelector('#fixture'))"), true);
+  assert.equal(await command("document.querySelector('#baseline').value"), 'Cave');
+  console.log('Electron fixture passed: single instance, sandbox, shortcuts, timers, gear, supplies, reload, wiki, persistence, backups, updates and game recovery.');
 }
 
 module.exports = { fixture, run };

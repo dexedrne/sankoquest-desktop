@@ -10,6 +10,13 @@
 <script src="panel.js" defer></script>
 </head>
 <body>
+<main id="game-recovery" aria-labelledby="game-recovery-title" hidden>
+  <p id="game-recovery-title" role="status">The game view stopped or couldn't load.</p>
+  <div>
+    <button id="retry-game" class="accent" type="button">Retry game</button>
+    <button id="recovery-browser" type="button">Open in browser</button>
+  </div>
+</main>
 <aside aria-label="SankoQuest plugins">
   <header><h1>SankoQuest Desktop</h1><button id="collapse" aria-label="Collapse sidebar" aria-expanded="true" aria-describedby="respawn-alert-status">›</button></header>
   <p id="respawn-alert-status" role="status"></p>

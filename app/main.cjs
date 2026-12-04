@@ -68,6 +68,33 @@ async function launch() {
   const game = new WebContentsView({ webPreferences: { ...untrustedPreferences, session: gameSession } });
   guardGame(game.webContents);
   win.contentView.addChildView(game);
+  let gameAvailable = true;
+  const publishGameState = () => {
+    if (!win.isDestroyed() && win.webContents.getURL() === panelURL) {
+      win.webContents.send('desktop:game-state', gameAvailable);
+    }
+  };
+  const setGameAvailable = available => {
+    gameAvailable = available;
+    if (win.isDestroyed()) return;
+    game.setVisible(available);
+    publishGameState();
+  };
+  win.webContents.on('did-finish-load', publishGameState);
+  game.webContents.on('render-process-gone', () => setGameAvailable(false));
+  game.webContents.on('did-fail-load', (_event, code, _description, _url, isMainFrame) => {
+    if (isMainFrame && code !== -3) setGameAvailable(false);
+  });
+  const loadGame = async () => {
+    try {
+      await game.webContents.loadURL(gameURL);
+      setGameAvailable(true);
+      return true;
+    } catch (error) {
+      if (error.code !== 'ERR_ABORTED') setGameAvailable(false);
+      return false;
+    }
+  };
   let collapsed = false;
   const resize = () => {
     const [width, height] = win.getContentSize();
@@ -101,7 +128,7 @@ async function launch() {
     if (typeof value !== 'boolean') return;
     collapsed = value;
     resize();
-    if (collapsed && !game.webContents.isDestroyed()) game.webContents.focus();
+    if (collapsed && gameAvailable && !game.webContents.isDestroyed()) game.webContents.focus();
   });
   let spawnTimeouts = [];
   internal('desktop:spawn-alerts', alerts => {
@@ -129,7 +156,7 @@ async function launch() {
     }, dueAt - now));
     return true;
   });
-  internal('desktop:reload', () => game.webContents.loadURL(gameURL).then(() => true, () => false));
+  internal('desktop:reload', loadGame);
   internal('desktop:browser', () => shell.openExternal(gameURL));
   let availableUpdate = null;
   internal('desktop:check-update', async () => {
@@ -252,7 +279,7 @@ async function launch() {
     if (!game.webContents.isDestroyed()) game.webContents.close();
   });
   const panelReady = win.loadURL(panelURL);
-  const gameReady = game.webContents.loadURL(gameURL).catch(() => false);
+  const gameReady = loadGame();
   if (smokeMode) {
     try {
       await Promise.all([panelReady, gameReady]);
@@ -264,9 +291,6 @@ async function launch() {
     }
   } else {
     await panelReady;
-    if (await gameReady === false && !win.isDestroyed()) {
-      await win.webContents.executeJavaScript("document.getElementById('app-status').textContent = 'The game could not be reached. Try Reload game or Open in browser.'");
-    }
   }
 }
 function revealMainWindow() {

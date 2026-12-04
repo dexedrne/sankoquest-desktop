@@ -5,6 +5,9 @@ body {margin:0; overflow:hidden;}
 aside {position:absolute; inset:0 0 0 auto; width:380px; background:#171d22; border-left:1px solid #394048; padding:16px; overflow:auto;}
 body.collapsed aside {width:64px; padding:14px 12px;}
 body.collapsed h1 {display:none;}
+#game-recovery {position:absolute; inset:0 380px 0 0; display:grid; place-content:center; padding:24px; text-align:center;}
+body.collapsed #game-recovery {right:64px;}
+#game-recovery-title {font:600 23px Georgia,serif; margin:0 0 16px;}
 header {display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px;}
 h1 {font:600 19px Georgia,serif; margin:0; color:#f4d59b;}
 h2 {font:600 23px Georgia,serif; margin:18px 0 10px;}

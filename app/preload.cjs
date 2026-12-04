@@ -13,6 +13,9 @@ contextBridge.exposeInMainWorld('desktop', {
     ipcRenderer.on('desktop:spawn-due', (_event, name) => callback(name));
   },
   reload: () => ipcRenderer.invoke('desktop:reload'),
+  onGameState: callback => {
+    ipcRenderer.on('desktop:game-state', (_event, available) => callback(available));
+  },
   browser: () => ipcRenderer.invoke('desktop:browser'),
   checkUpdate: () => ipcRenderer.invoke('desktop:check-update'),
   openUpdate: () => ipcRenderer.invoke('desktop:open-update'),
