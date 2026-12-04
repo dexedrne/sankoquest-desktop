@@ -62,12 +62,32 @@ async function run({ win, game, live }) {
   await wait("document.querySelector('#gear-rows').textContent.includes('+8')");
   await command("const gearForm = document.querySelector('#save-gear'); gearForm.elements.namedItem('name').value = 'Cave'; gearForm.requestSubmit()");
   assert.equal(await command("document.querySelector('#baseline').value"), 'Cave');
+  await game.webContents.executeJavaScript("document.querySelector('[role=dialog]').hidden = true");
+  assert.equal(await command("document.querySelector('#read-gear').click(); document.querySelector('#save-gear-button').disabled"), true);
+  await wait("!document.querySelector('#read-gear').disabled");
+  assert.equal(await command("document.querySelector('#save-gear-button').disabled"), true);
+  const slashStats = "[...document.querySelector('#gear-rows').rows].find(row => row.cells[0].textContent === 'Slash attack').cells";
+  assert.deepEqual(await command(`Array.from(${slashStats}, cell => cell.textContent)`), ['Slash attack', '—', '+8', '—']);
+  await game.webContents.executeJavaScript("document.querySelector('[role=dialog]').hidden = false");
+  await command("document.querySelector('#read-gear').click()");
+  await wait("!document.querySelector('#save-gear-button').disabled");
+  assert.deepEqual(await command(`Array.from(${slashStats}, cell => cell.textContent)`), ['Slash attack', '+8', '+8', '0']);
   await command("document.querySelector('[data-tab=supplies]').click(); const supplyForm = document.querySelector('#add-supply'); supplyForm.elements.namedItem('item').value = 'Bronze Arrow'; supplyForm.elements.namedItem('target').value = 2500; supplyForm.requestSubmit(); document.querySelector('#read-supplies').click()");
   await wait("document.querySelector('#supply-rows').textContent.includes('Up to 500')");
   await command("document.querySelector('#copy-restock').click()");
   await wait("document.querySelector('#supplies-status').textContent === 'Restock list copied.'");
   assert.equal(await clipboard.readText(), 'Up to 500 × Bronze Arrow');
   assert.equal(await command("desktop.copyRestock([{name:'Arrow', quantity:-1, minimum:false}])"), false);
+  await command("document.querySelector('#reload-game').click()");
+  await wait("!document.querySelector('#reload-game').disabled");
+  assert.equal(await command("document.querySelector('#baseline').value"), 'Cave');
+  assert.equal(await command("document.querySelector('#save-gear-button').disabled"), true);
+  assert.deepEqual(await command(`Array.from(${slashStats}, cell => cell.textContent)`), ['Slash attack', '—', '+8', '—']);
+  assert.equal(await command("document.querySelector('#copy-restock').disabled"), true);
+  assert.deepEqual(await command("Array.from(document.querySelector('#supply-rows tr').cells, cell => cell.textContent).slice(0,4)"),
+    ['Bronze Arrow', (2500).toLocaleString(), '—', '—']);
+  await command("document.querySelector('#read-supplies').click()");
+  await wait("!document.querySelector('#copy-restock').disabled");
   session.fromPartition('sankoquest-wiki').protocol.handle('https', request =>
     new URL(request.url).hostname === 'sankoquest.wiki' ? new Response('<title>Wiki fixture</title>') : new Response(null, { status: 400 }));
   assert.equal(await command("desktop.wiki({query:'Frost Wight'})"), false);
@@ -88,7 +108,7 @@ async function run({ win, game, live }) {
   await wait("document.querySelector('#baseline').value === 'Cave'");
   assert.equal(await command("document.querySelector('.timer button').textContent"), 'Mark back');
   assert.match(await command("document.querySelector('#supply-rows').textContent"), /Bronze Arrow/);
-  console.log('Electron fixture passed: sandbox, sidebar sizing, timers, gear, supplies and persistence.');
+  console.log('Electron fixture passed: sandbox, sidebar sizing, timers, gear, supplies, reload, wiki and persistence.');
 }
 
 module.exports = { fixture, run };

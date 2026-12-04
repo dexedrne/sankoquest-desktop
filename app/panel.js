@@ -13,6 +13,7 @@ function initialState() {
 let state;
 try { state = JSON.parse(localStorage.getItem(storageKey)) ?? initialState(); } catch { state = initialState(); }
 let latest = null, counts = null;
+let readingGear = false, readingSupplies = false, reloadingGame = false;
 
 function save() {
   try {
@@ -119,7 +120,14 @@ $('add-timer').addEventListener('submit', event => {
   event.currentTarget.reset();
 });
 
+function updateReadButtons() {
+  $('read-gear').disabled = readingGear || reloadingGame;
+  $('read-supplies').disabled = readingSupplies || reloadingGame || !state.targets.length;
+  $('reload-game').disabled = readingGear || readingSupplies || reloadingGame;
+}
+
 function renderGear() {
+  updateReadButtons();
   const baseline = state.baselines.find(item => item.name === state.selected);
   $('baseline').replaceChildren(new Option('Choose baseline', ''),
     ...state.baselines.map(({ name }) => new Option(name, name)));
@@ -131,13 +139,15 @@ function renderGear() {
   drawRows('gear-rows', compareEquipment(latest, baseline?.stats));
 }
 $('read-gear').addEventListener('click', async () => {
-  $('read-gear').disabled = true;
+  readingGear = true;
+  latest = null;
+  renderGear();
+  $('gear-status').textContent = 'Reading equipment…';
   try {
-    const reading = await desktop.equipment();
-    if (reading) latest = reading;
-    $('gear-status').textContent = reading ? 'Read current equipment.' : 'Open Equipment Stats in the game and try again.';
+    latest = await desktop.equipment();
+    $('gear-status').textContent = latest ? 'Read current equipment.' : 'Open Equipment Stats in the game and try again.';
   } catch { $('gear-status').textContent = 'Unable to read equipment.'; }
-  $('read-gear').disabled = false;
+  readingGear = false;
   renderGear();
 });
 $('save-gear').addEventListener('submit', event => {
@@ -176,10 +186,9 @@ function restockItems() {
   });
 }
 
-let readingSupplies = false;
 function renderSupplies() {
-  $('read-supplies').disabled = readingSupplies || !state.targets.length;
-  $('copy-restock').disabled = readingSupplies || !restockItems().length;
+  updateReadButtons();
+  $('copy-restock').disabled = !restockItems().length;
   $('supply-table').hidden = !state.targets.length;
   drawRows('supply-rows', state.targets.map(({ name, target }) => {
     const reading = counts?.find(item => item.name === name);
@@ -211,6 +220,8 @@ $('read-supplies').addEventListener('click', async () => {
   const names = state.targets.map(({ name }) => name);
   if (!names.length) return;
   readingSupplies = true;
+  counts = null;
+  $('supplies-status').textContent = 'Reading inventory…';
   renderSupplies();
   try { counts = await desktop.supplies(names); } catch { counts = null; }
   readingSupplies = false;
@@ -219,13 +230,14 @@ $('read-supplies').addEventListener('click', async () => {
   renderSupplies();
 });
 $('copy-restock').addEventListener('click', async () => {
+  const reading = counts;
+  let copied = false;
   try {
-    if (await desktop.copyRestock(restockItems())) {
-      $('supplies-status').textContent = 'Restock list copied.';
-      return;
-    }
+    copied = await desktop.copyRestock(restockItems());
   } catch {}
-  $('supplies-status').textContent = 'Unable to copy the restock list.';
+  if (reading === counts) {
+    $('supplies-status').textContent = copied ? 'Restock list copied.' : 'Unable to copy the restock list.';
+  }
 });
 
 for (const tab of document.querySelectorAll('[data-tab]')) {
@@ -246,10 +258,19 @@ $('collapse').addEventListener('click', async () => {
   $('sidebar').hidden = collapsed;
 });
 $('reload-game').addEventListener('click', async () => {
-  $('reload-game').disabled = true;
-  try {
-    $('app-status').textContent = await desktop.reload() ? '' : 'The game could not be reached. Try again or open it in your browser.';
-  } finally { $('reload-game').disabled = false; }
+  reloadingGame = true;
+  latest = null;
+  counts = null;
+  renderGear();
+  renderSupplies();
+  $('gear-status').textContent = '';
+  $('supplies-status').textContent = '';
+  $('app-status').textContent = 'Reloading game…';
+  let loaded = false;
+  try { loaded = await desktop.reload(); } catch {}
+  $('app-status').textContent = loaded ? '' : 'The game could not be reached. Try again or open it in your browser.';
+  reloadingGame = false;
+  updateReadButtons();
 });
 $('open-browser').addEventListener('click', () => desktop.browser());
 async function openWiki(query) {
