@@ -315,11 +315,13 @@ async function verifyWalletQr(contents) {
       return true;
     })()`, 'Could not find the wallet sign-in button: ' + label);
   }
+  // WalletConnect renders the QR matrix as SVG rectangles alongside its logo.
   await waitFor(`(() => {
     const dialog = [...document.querySelectorAll('[role=dialog]')].find(item =>
       item.innerText.includes('Scan code to connect to MetaMask'));
     return dialog && [...dialog.querySelectorAll('svg')].some(image =>
-      image.clientWidth >= 100 && image.querySelector('path')?.getAttribute('d')?.length >= 1000);
+      image.clientWidth >= 100 && image.clientWidth === image.clientHeight &&
+      image.querySelectorAll('rect').length >= 100);
   })()`, 'MetaMask WalletConnect QR code did not render');
   console.log('MetaMask WalletConnect QR rendered in Electron.');
 }
