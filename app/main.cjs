@@ -281,13 +281,20 @@ async function launch() {
   const panelReady = win.loadURL(panelURL);
   const gameReady = loadGame();
   if (smokeMode) {
+    const live = process.argv.includes('--smoke-live');
+    const deadline = setTimeout(() => {
+      console.error(live ? 'Live wallet smoke test timed out.' : 'Desktop smoke test timed out.');
+      app.exit(1);
+    }, live ? 90000 : 45000);
     try {
       await Promise.all([panelReady, gameReady]);
-      await require('../tests/desktop.cjs').run({ win, game, live: process.argv.includes('--smoke-live') });
+      await require('../tests/desktop.cjs').run({ win, game, live });
       app.exit(0);
     } catch (error) {
       console.error(error);
       app.exit(1);
+    } finally {
+      clearTimeout(deadline);
     }
   } else {
     await panelReady;
