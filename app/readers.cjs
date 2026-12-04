@@ -81,7 +81,16 @@ async function readEquipment(groups, bonusNames) {
     if (value.length > 18 || Object.hasOwn(stats, key) || !/^[+-]?\d+(?:\.\d+)?(?:%| tiles?)?$/.test(value)) return null;
     stats[key] = value;
   }
-  return bonusNames.every(name => Object.hasOwn(stats, name)) ? stats : null;
+  if (!bonusNames.every(name => Object.hasOwn(stats, name))) return null;
+
+  const slots = [...dialog.querySelectorAll('button[type="button"].bg-cover')].filter(isVisible);
+  const items = slots.length && slots.length <= 16 ? slots
+    .filter(slot => slot.classList.contains('cursor-pointer'))
+    .map(slot => {
+      const name = slot.querySelector('img[alt]')?.alt.trim();
+      return name && name.length <= 100 && !/^Item #?\d+$/i.test(name) ? name : null;
+    }) : null;
+  return { stats, items };
 }
 
 const equipmentScript = () => script(readEquipment, [groups, bonusNames]);

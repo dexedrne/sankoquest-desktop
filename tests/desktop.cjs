@@ -18,13 +18,18 @@ function fixture(gameSession) {
   const values = { Slash: '+8', 'Dragon protection': '20%', 'Magic Dmg': '2.5%', Range: '2 tiles' };
   const markup = Object.entries(groups).map(([title, labels]) => '<div>' + title + '</div>' +
     labels.map(label => '<div><span>' + label + ':</span><span>' + (values[label] ?? '0') + '</span></div>').join('')).join('');
+  const equipmentSlots = '<div>' +
+    '<button type="button" class="bg-cover cursor-pointer"><img alt="Bronze full helm"></button>' +
+    '<button type="button" class="bg-cover cursor-pointer"><img alt="Iron platebody"></button>' +
+    '<button type="button" class="bg-cover cursor-pointer"><img alt="Item 9001"></button>' +
+    '<button type="button" class="bg-cover cursor-default"></button></div>';
   gameSession.protocol.handle('https', request => new URL(request.url).origin === gameOrigin
     ? new Response('<!doctype html><main id="fixture"><div data-inventory-slot><img alt="Bronze Arrow"><span>2K</span></div>' +
        '<div class="hud-inventory">' +
        '<button id="equipment-info" hidden onclick="setTimeout(() => document.querySelector(\'#stats-fixture\').hidden = false, 30)">i</button>' +
        '<div role="group" aria-label="Game tabs"><button title="Equipment" ' +
        'onclick="setTimeout(() => document.querySelector(\'#equipment-info\').hidden = false, 30)">Equipment</button></div></div>' +
-       '<section role="dialog" aria-label="Equipment stats" id="stats-fixture" hidden><div>' + markup + '</div></section>' +
+       '<section role="dialog" aria-label="Equipment stats" id="stats-fixture" hidden>' + equipmentSlots + '<div>' + markup + '</div></section>' +
        '<section role="dialog" aria-label="Bank" id="bank-fixture" hidden>Bank</section></main>',
       { headers: { 'Content-Type': 'text/html' } })
     : new Response(null, { status: 404 }));
@@ -138,6 +143,10 @@ async function run({ win, game, live }) {
   assert.equal(await command("getFrost().querySelector('output').textContent"), 'Ready to measure');
   await command("document.querySelector('[data-tab=gear]').click(); document.querySelector('#read-gear').click()");
   await wait("document.querySelector('#gear-rows').textContent.includes('+8')");
+  assert.deepEqual(await command("Array.from(document.querySelectorAll('#equipped-items li'), row => row.textContent)"),
+    ['Bronze full helm', 'Iron platebody', 'Unknown item']);
+  await command("document.querySelector('#equipped-items-summary').click()");
+  assert.equal(await command("document.querySelector('#equipped-items').open"), true);
   assert.equal(await game.webContents.executeJavaScript("document.querySelector('#stats-fixture').hidden"), false);
   await command("const gearForm = document.querySelector('#save-gear'); gearForm.elements.namedItem('name').value = 'Cave'; gearForm.requestSubmit()");
   assert.equal(await command("document.querySelector('#baseline').value"), 'Cave');
@@ -145,12 +154,20 @@ async function run({ win, game, live }) {
   assert.equal(await command("document.querySelector('#read-gear').click(); document.querySelector('#save-gear-button').disabled"), true);
   await wait("!document.querySelector('#read-gear').disabled");
   assert.equal(await command("document.querySelector('#save-gear-button').disabled"), true);
+  assert.equal(await command("document.querySelector('#equipped-items').hidden"), true);
   assert.equal(await game.webContents.executeJavaScript("document.querySelector('#stats-fixture').hidden"), true);
   const slashStats = "[...document.querySelector('#gear-rows').rows].find(row => row.cells[0].textContent === 'Slash attack').cells";
   assert.deepEqual(await command(`Array.from(${slashStats}, cell => cell.textContent)`), ['Slash attack', '—', '+8', '—']);
   await game.webContents.executeJavaScript("document.querySelector('#bank-fixture').hidden = true; document.querySelector('#stats-fixture').hidden = false");
   await command("document.querySelector('#read-gear').click()");
   await wait("!document.querySelector('#save-gear-button').disabled");
+  assert.deepEqual(await command(`Array.from(${slashStats}, cell => cell.textContent)`), ['Slash attack', '+8', '+8', '0']);
+  await game.webContents.executeJavaScript("document.querySelectorAll('#stats-fixture .bg-cover').forEach(slot => slot.className = 'bg-cover cursor-default')");
+  await command("document.querySelector('#read-gear').click()");
+  await wait("document.querySelector('#equipped-items-list').textContent === 'No items equipped.'");
+  await game.webContents.executeJavaScript("document.querySelectorAll('#stats-fixture .bg-cover').forEach(slot => slot.classList.remove('bg-cover'))");
+  await command("document.querySelector('#read-gear').click()");
+  await wait("document.querySelector('#equipped-items-list').textContent === 'Item names are unavailable.'");
   assert.deepEqual(await command(`Array.from(${slashStats}, cell => cell.textContent)`), ['Slash attack', '+8', '+8', '0']);
   await command("document.querySelector('[data-tab=supplies]').click(); const supplyForm = document.querySelector('#add-supply'); supplyForm.elements.namedItem('item').value = 'Bronze Arrow'; supplyForm.elements.namedItem('target').value = 2500; supplyForm.requestSubmit(); document.querySelector('#read-supplies').click()");
   await wait("document.querySelector('#supply-rows').textContent.includes('Up to 500')");

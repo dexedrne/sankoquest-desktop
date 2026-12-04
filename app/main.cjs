@@ -243,8 +243,12 @@ async function launch() {
     return true;
   });
   internal('desktop:equipment', async () => {
-    const value = await read(equipmentScript());
-    return validEquipment(value) ? value : null;
+    const { stats, items } = await read(equipmentScript()) ?? {};
+    if (!validEquipment(stats)) return null;
+    const names = Array.isArray(items) && items.length <= 16 ? items.map(name =>
+      typeof name === 'string' && name.trim() && name.length <= 100 &&
+      !/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/u.test(name) ? name : null) : null;
+    return { stats, items: names };
   });
   internal('desktop:supplies', async names => {
     if (!Array.isArray(names) || names.length < 1 || names.length > 8 ||

@@ -179,7 +179,17 @@ function renderGear() {
   $('remove-gear').disabled = !baseline;
   $('save-gear-button').disabled = !latest;
   $('gear-table').hidden = !latest && !baseline;
-  drawRows('gear-rows', compareEquipment(latest, baseline?.stats));
+  drawRows('gear-rows', compareEquipment(latest?.stats, baseline?.stats));
+  const items = latest?.items;
+  $('equipped-items').hidden = !latest;
+  $('equipped-items-summary').textContent = items ? 'Equipped items (' + items.length + ')' : 'Equipped items';
+  const names = items === null ? ['Item names are unavailable.'] :
+    items?.length ? items : ['No items equipped.'];
+  $('equipped-items-list').replaceChildren(...(latest ? names : []).map(name => {
+    const item = document.createElement('li');
+    item.textContent = name ?? 'Unknown item';
+    return item;
+  }));
 }
 $('read-gear').addEventListener('click', async () => {
   readingGear = true;
@@ -198,10 +208,10 @@ $('save-gear').addEventListener('submit', event => {
   const field = event.currentTarget.elements.namedItem('name'), name = field.value.trim();
   if (!latest || !name) return;
   const baseline = state.baselines.find(item => item.name.toLowerCase() === name.toLowerCase());
-  if (baseline) baseline.stats = latest;
+  if (baseline) baseline.stats = latest.stats;
   else {
     if (state.baselines.length >= 5) { $('gear-status').textContent = 'Remove a baseline to save another.'; return; }
-    state.baselines.push({ name, stats: latest });
+    state.baselines.push({ name, stats: latest.stats });
   }
   state.selected = baseline?.name ?? name;
   save();
