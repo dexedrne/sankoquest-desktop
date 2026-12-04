@@ -16,6 +16,7 @@ const authOrigins = new Set(['https://auth.privy.io', 'https://accounts.google.c
 const assets = new Set(['/index.html', '/panel.js', '/model.js', '/style.css']);
 const untrustedPreferences = { sandbox: true, contextIsolation: true, nodeIntegration: false };
 const smokeMode = !app.isPackaged && (process.argv.includes('--smoke') || process.argv.includes('--smoke-live'));
+let mainWindow;
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'sanko-tools', privileges: { standard: true, secure: true } }]);
 app.enableSandbox();
@@ -60,6 +61,7 @@ async function launch() {
     autoHideMenuBar: true, backgroundColor: '#101419',
     webPreferences: { ...untrustedPreferences, preload: join(__dirname, 'preload.cjs') },
   });
+  mainWindow = win;
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', event => { if (event.url !== panelURL) event.preventDefault(); });
 
@@ -245,6 +247,7 @@ async function launch() {
   }
 
   win.on('closed', () => {
+    mainWindow = null;
     spawnTimeouts.forEach(clearTimeout);
     if (!game.webContents.isDestroyed()) game.webContents.close();
   });
@@ -266,5 +269,18 @@ async function launch() {
     }
   }
 }
-app.whenReady().then(launch).catch(error => { console.error(error); app.exit(1); });
-app.on('window-all-closed', () => app.quit());
+function revealMainWindow() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  if (!mainWindow.isVisible()) mainWindow.show();
+  mainWindow.focus();
+}
+
+if (app.requestSingleInstanceLock()) {
+  app.on('second-instance', revealMainWindow);
+  app.on('activate', revealMainWindow);
+  app.on('window-all-closed', () => app.quit());
+  app.whenReady().then(launch).catch(error => { console.error(error); app.exit(1); });
+} else {
+  app.quit();
+}

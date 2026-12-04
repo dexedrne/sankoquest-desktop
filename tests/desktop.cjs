@@ -1,6 +1,8 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const { once } = require('node:events');
 const { mkdtemp, readFile, rm, writeFile } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
@@ -48,6 +50,21 @@ async function run({ win, game, live }) {
     }
     throw new Error('Expected UI condition: ' + js);
   };
+  win.hide();
+  const activation = once(app, 'second-instance', { signal: AbortSignal.timeout(4500) });
+  const duplicate = spawn(process.execPath, [app.getAppPath(), '--user-data-dir=' + app.getPath('userData')], { stdio: 'ignore' });
+  try {
+    const [exit] = await Promise.all([
+      once(duplicate, 'exit', { signal: AbortSignal.timeout(4500) }),
+      activation,
+    ]);
+    assert.deepEqual(exit, [0, null]);
+    assert.equal(win.isVisible(), true);
+    assert.deepEqual(BrowserWindow.getAllWindows(), [win]);
+  } finally {
+    if (duplicate.exitCode === null && duplicate.signalCode === null) duplicate.kill();
+    win.show();
+  }
   assert.equal(await game.webContents.executeJavaScript("window.open('https://example.invalid/') === null"), true);
   const width = game.getBounds().width;
   const commandKey = process.platform === 'darwin' ? 'meta' : 'control';
@@ -252,7 +269,7 @@ async function run({ win, game, live }) {
     net.fetch = fetch;
     shell.openExternal = openExternal;
   }
-  console.log('Electron fixture passed: sandbox, shortcuts, timers, gear, supplies, reload, wiki, persistence, backups and updates.');
+  console.log('Electron fixture passed: single instance, sandbox, shortcuts, timers, gear, supplies, reload, wiki, persistence, backups and updates.');
 }
 
 module.exports = { fixture, run };
