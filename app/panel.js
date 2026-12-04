@@ -240,23 +240,41 @@ $('copy-restock').addEventListener('click', async () => {
   }
 });
 
-for (const tab of document.querySelectorAll('[data-tab]')) {
+const tabs = [...document.querySelectorAll('[data-tab]')];
+function showTab(tab) {
+  for (const other of tabs) {
+    other.setAttribute('aria-pressed', String(tab === other));
+    $(other.dataset.tab).hidden = tab !== other;
+  }
+}
+for (const tab of tabs) {
   tab.addEventListener('click', () => {
-    for (const other of document.querySelectorAll('[data-tab]')) {
-      other.setAttribute('aria-pressed', String(tab === other));
-      $(other.dataset.tab).hidden = tab !== other;
-    }
+    showTab(tab);
+    state.activeTab = tab.dataset.tab;
+    save();
   });
 }
-$('collapse').addEventListener('click', async () => {
-  const collapsed = !document.body.classList.contains('collapsed');
-  await desktop.collapse(collapsed);
-  document.body.classList.toggle('collapsed', collapsed);
-  $('collapse').setAttribute('aria-expanded', String(!collapsed));
-  $('collapse').setAttribute('aria-label', collapsed ? 'Expand sidebar' : 'Collapse sidebar');
-  $('collapse').textContent = collapsed ? '‹' : '›';
-  $('sidebar').hidden = collapsed;
-});
+async function collapseSidebar(collapsed) {
+  const toggle = $('collapse');
+  toggle.disabled = true;
+  try {
+    await desktop.collapse(collapsed);
+    document.body.classList.toggle('collapsed', collapsed);
+    toggle.setAttribute('aria-expanded', String(!collapsed));
+    toggle.setAttribute('aria-label', collapsed ? 'Expand sidebar' : 'Collapse sidebar');
+    toggle.textContent = collapsed ? '‹' : '›';
+    $('sidebar').hidden = collapsed;
+    if (state.sidebarCollapsed !== collapsed) {
+      state.sidebarCollapsed = collapsed;
+      save();
+    }
+  } catch {
+    $('app-status').textContent = 'Could not resize the sidebar. Try again.';
+  } finally {
+    toggle.disabled = false;
+  }
+}
+$('collapse').addEventListener('click', () => collapseSidebar(!document.body.classList.contains('collapsed')));
 $('reload-game').addEventListener('click', async () => {
   reloadingGame = true;
   latest = null;
@@ -295,4 +313,6 @@ $('search-wiki').addEventListener('submit', event => {
 renderTimers();
 renderGear();
 renderSupplies();
+showTab(tabs.find(tab => tab.dataset.tab === state.activeTab) ?? tabs[0]);
+if (state.sidebarCollapsed === true) collapseSidebar(true);
 setInterval(tick, 1000);

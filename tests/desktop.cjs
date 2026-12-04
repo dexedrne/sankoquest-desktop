@@ -102,10 +102,18 @@ async function run({ win, game, live }) {
   assert.equal(await command("desktop.wiki('Fishing')"), true);
   assert.equal(new URL(wiki.webContents.getURL()).searchParams.get('search'), 'Fishing');
   wiki.close();
+  await command("document.querySelector('#collapse').click()");
+  await wait("document.body.classList.contains('collapsed')");
   const reloaded = new Promise(resolve => page.once('did-finish-load', resolve));
   page.reload();
   await reloaded;
   await wait("document.querySelector('#baseline').value === 'Cave'");
+  await wait("document.body.classList.contains('collapsed')");
+  assert.equal(game.getBounds().width, width + 316);
+  await command("document.querySelector('#collapse').click()");
+  await wait("!document.body.classList.contains('collapsed')");
+  assert.equal(await command("document.querySelector('[data-tab=supplies]').getAttribute('aria-pressed')"), 'true');
+  assert.equal(await command("document.querySelector('#supplies').hidden"), false);
   assert.equal(await command("document.querySelector('.timer button').textContent"), 'Mark back');
   assert.match(await command("document.querySelector('#supply-rows').textContent"), /Bronze Arrow/);
   console.log('Electron fixture passed: sandbox, sidebar sizing, timers, gear, supplies, reload, wiki and persistence.');

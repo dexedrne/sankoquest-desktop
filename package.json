@@ -1,6 +1,6 @@
 {
   "name": "sankoquest-desktop",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "An unofficial desktop companion for Sigma SankoQuest",
   "main": "app/main.cjs",
   "private": true,
