@@ -434,6 +434,8 @@ async function verifyWalletQr(contents) {
       button.click();
       return true;
     })()`, 'Could not find the wallet sign-in button: ' + label);
+    // The wallet list shows up before it can connect. Clicked at once, the game only says to try again.
+    await new Promise(resolve => setTimeout(resolve, 1500));
   }
   // WalletConnect renders the QR matrix as SVG rectangles alongside its logo.
   await waitFor(`(() => {
