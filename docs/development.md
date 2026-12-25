@@ -3,7 +3,7 @@
 You need Node.js 22.12 or newer.
 
 ```sh
-git clone https://github.com/dexedrne/sankoquest-desktop
+git clone https://github.com/dexedrne/sankoquest-desktop.git
 cd sankoquest-desktop
 npm ci
 npm start
